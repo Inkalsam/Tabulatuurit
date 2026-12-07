@@ -12,6 +12,10 @@ app = Flask(__name__)
 app.config.from_object(config)
 db.initialize_schema()
 
+@app.errorhandler(403)
+def handle_forbidden(_error):
+    return "Ei käyttöoikeutta", 403
+
 TAB_STRINGS = ("e", "B", "G", "D", "A", "E")
 TAB_MEASURE_LENGTH = 19
 TAB_MAX_LENGTH = 1000
@@ -261,7 +265,7 @@ def edit_song(song_id):
         return "Kappaletta ei löytynyt", 404
     song_to_edit = song_details
     if not session.get("user_id") or session["user_id"] != song_to_edit["user_id"]:
-        return "Ei käyttöoikeutta", 403
+        abort(403)
 
     if request.method == "POST":
         check_csrf()
@@ -338,7 +342,7 @@ def delete_song(song_id):
     if not song_details:
         return "Kappaletta ei löytynyt", 404
     if not session.get("user_id") or session["user_id"] != song_details["user_id"]:
-        return "Ei käyttöoikeutta", 403
+        abort(403)
 
     if request.method == "GET":
         return render_template("remove_song.html", song=song_details)
