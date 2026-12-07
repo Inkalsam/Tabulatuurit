@@ -407,9 +407,7 @@ def create_item():
     if result is not None:
         return result
 
-    song_id = db.last_insert_id()
-
-    return redirect(url_for("song", song_id=song_id))
+    return redirect(url_for("index"))
 
 @app.route("/register")
 def register():
@@ -435,7 +433,7 @@ def create():
         flash("VIRHE: tunnus on jo varattu")
         return redirect(url_for("register"))
 
-    return "Tunnus luotu"
+    return redirect(url_for("index"))
 
 def require_user_logged_in():
     if not session.get("user_id"):
