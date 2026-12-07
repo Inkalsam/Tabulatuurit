@@ -2,7 +2,16 @@ import secrets
 import markupsafe
 from flask import Flask, abort
 import sqlite3
-from flask import flash, redirect, make_response, render_template, request, session, url_for
+from flask import (
+    flash,
+    get_flashed_messages,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 import config
 import db
 import songs as song_service
@@ -69,20 +78,24 @@ def find_song():
     results = song_service.search_songs(query) if query else []
     return render_template("find_song.html", query=query, results=results)
 
+def render_songs_form(form_data=None):
+    form_data = form_data or {}
+    return render_template(
+        "songs.html",
+        classes=song_service.get_all_classes(),
+        title=form_data.get("title", ""),
+        artist=form_data.get("artist", ""),
+        tabulatuuri=form_data.get("tabulatuuri", initial_tabulature()),
+        selected_classes=form_data.get("selected_classes", []),
+    )
+
 @app.route("/songs", strict_slashes=False)
 def songs():
     login_redirect = require_user_logged_in()
     if login_redirect:
         return login_redirect
-    classes = song_service.get_all_classes()
-    return render_template(
-        "songs.html",
-        classes=classes,
-        title="",
-        artist="",
-        tabulatuuri=initial_tabulature(),
-        selected_classes=[],
-    )
+    saved_form_data = get_flashed_messages(category_filter=["song_form"])
+    return render_songs_form(saved_form_data[-1] if saved_form_data else None)
 
 @app.route("/create_comment", methods=["POST"])
 def create_comment():
@@ -103,12 +116,15 @@ def create_comment():
         flash("Kappaletta ei löytynyt")
         return redirect(url_for("index"))
 
-    content = request.form.get("content", "").strip()
+    submitted_content = request.form.get("content", "")
+    content = submitted_content.strip()
     if not content:
         flash("VIRHE: kommentti puuttuu")
+        flash(submitted_content, "comment_content")
         return redirect(url_for("song", song_id=song_id))
     if len(content) > 500:
         flash("VIRHE: kommentin pituus on liian pitkä")
+        flash(submitted_content, "comment_content")
         return redirect(url_for("song", song_id=song_id))
 
     user_id = session.get("user_id")
@@ -269,40 +285,38 @@ def edit_song(song_id):
 
     if request.method == "POST":
         check_csrf()
+        form_data = {
+            "title": request.form.get("title", ""),
+            "artist": request.form.get("artist", ""),
+            "tabulatuuri": request.form.get("tabulatuuri", ""),
+            "selected_classes": request.form.getlist("classes"),
+        }
         if request.form.get("action") == "add_measure":
-            tabulatuuri, error = add_tab_measure(request.form.get("tabulatuuri", ""))
+            tabulatuuri, error = add_tab_measure(form_data["tabulatuuri"])
             if error:
                 flash(error)
-            return render_template(
-                "edit_song.html",
-                song=song_to_edit,
-                classes=song_service.get_all_classes(),
-                form_title=request.form.get("title", song_to_edit["title"]),
-                form_artist=request.form.get("artist", song_to_edit["artist"]),
-                form_tabulatuuri=tabulatuuri,
-                selected_classes=request.form.getlist("classes"),
-            )
+            form_data["tabulatuuri"] = tabulatuuri
+            return render_edit_song_form(song_to_edit, form_data)
 
-        title = request.form.get("title", "").strip()
-        artist = request.form.get("artist", "").strip()
-        tabulatuuri = request.form.get("tabulatuuri", "").strip()
+        title = form_data["title"].strip()
+        artist = form_data["artist"].strip()
+        tabulatuuri = form_data["tabulatuuri"].strip()
+        error = None
         if not title:
-            flash("VIRHE: kappaleen nimi puuttuu")
-            return redirect(url_for("edit_song", song_id=song_id))
-        if len(title) > 50:
-            flash("VIRHE: kappaleen nimi on liian pitkä")
-            return redirect(url_for("edit_song", song_id=song_id))
-        if not artist:
-            flash("VIRHE: artistin nimi puuttuu")
-            return redirect(url_for("edit_song", song_id=song_id))
-        if len(artist) > 50:
-            flash("VIRHE: artistin nimi on liian pitkä")
-            return redirect(url_for("edit_song", song_id=song_id))
-        if not tabulatuuri:
-            flash("VIRHE: tabulatuuri puuttuu")
-            return redirect(url_for("edit_song", song_id=song_id))
-        if len(tabulatuuri) > TAB_MAX_LENGTH:
-            flash("VIRHE: tabulatuurin pituus on liian pitkä")
+            error = "VIRHE: kappaleen nimi puuttuu"
+        elif len(title) > 50:
+            error = "VIRHE: kappaleen nimi on liian pitkä"
+        elif not artist:
+            error = "VIRHE: artistin nimi puuttuu"
+        elif len(artist) > 50:
+            error = "VIRHE: artistin nimi on liian pitkä"
+        elif not tabulatuuri:
+            error = "VIRHE: tabulatuuri puuttuu"
+        elif len(tabulatuuri) > TAB_MAX_LENGTH:
+            error = "VIRHE: tabulatuurin pituus on liian pitkä"
+        if error:
+            flash(error)
+            flash(form_data, f"edit_song_form_{song_id}")
             return redirect(url_for("edit_song", song_id=song_id))
 
         classes = []
@@ -324,16 +338,32 @@ def edit_song(song_id):
         return redirect(url_for("song", song_id=song_id))
 
     song_classes = song_service.get_classes(song_id)
+    saved_form_data = get_flashed_messages(
+        category_filter=[f"edit_song_form_{song_id}"]
+    )
+    form_data = (
+        saved_form_data[-1]
+        if saved_form_data
+        else {
+            "title": song_to_edit["title"],
+            "artist": song_to_edit["artist"],
+            "tabulatuuri": song_to_edit["tab"],
+            "selected_classes": [
+                f"{class_name}:{value}" for class_name, value in song_classes.items()
+            ],
+        }
+    )
+    return render_edit_song_form(song_to_edit, form_data)
+
+def render_edit_song_form(song, form_data):
     return render_template(
         "edit_song.html",
-        song=song_to_edit,
+        song=song,
         classes=song_service.get_all_classes(),
-        form_title=song_to_edit["title"],
-        form_artist=song_to_edit["artist"],
-        form_tabulatuuri=song_to_edit["tab"],
-        selected_classes=[
-            f"{class_name}:{value}" for class_name, value in song_classes.items()
-        ],
+        form_title=form_data["title"],
+        form_artist=form_data["artist"],
+        form_tabulatuuri=form_data["tabulatuuri"],
+        selected_classes=form_data["selected_classes"],
     )
 
 @app.route("/songs/<int:song_id>/delete", methods=["GET", "POST"])
@@ -364,35 +394,38 @@ def create_item():
         tabulatuuri, error = add_tab_measure(request.form.get("tabulatuuri", ""))
         if error:
             flash(error)
-        return render_template(
-            "songs.html",
-            classes=song_service.get_all_classes(),
-            title=request.form.get("title", ""),
-            artist=request.form.get("artist", ""),
-            tabulatuuri=tabulatuuri,
-            selected_classes=request.form.getlist("classes"),
-        )
+        return render_songs_form({
+            "title": request.form.get("title", ""),
+            "artist": request.form.get("artist", ""),
+            "tabulatuuri": tabulatuuri,
+            "selected_classes": request.form.getlist("classes"),
+        })
 
-    title = request.form.get("title", "").strip()
-    artist = request.form.get("artist", "").strip()
-    tabulatuuri = request.form.get("tabulatuuri", "").strip()
+    form_data = {
+        "title": request.form.get("title", ""),
+        "artist": request.form.get("artist", ""),
+        "tabulatuuri": request.form.get("tabulatuuri", ""),
+        "selected_classes": request.form.getlist("classes"),
+    }
+    title = form_data["title"].strip()
+    artist = form_data["artist"].strip()
+    tabulatuuri = form_data["tabulatuuri"].strip()
+    error = None
     if not title:
-        flash("VIRHE: kappaleen nimi puuttuu")
-        return redirect(url_for("songs"))
-    if len(title) > 50:
-        flash("VIRHE: kappaleen nimi on liian pitkä")
-        return redirect(url_for("songs"))
-    if not artist:
-        flash("VIRHE: artistin nimi puuttuu")
-        return redirect(url_for("songs"))
-    if len(artist) > 50:
-        flash("VIRHE: artistin nimi on liian pitkä")
-        return redirect(url_for("songs"))
-    if not tabulatuuri:
-        flash("VIRHE: tabulatuuri puuttuu")
-        return redirect(url_for("songs"))
-    if len(tabulatuuri) > TAB_MAX_LENGTH:
-        flash("VIRHE: tabulatuurin pituus on liian pitkä")
+        error = "VIRHE: kappaleen nimi puuttuu"
+    elif len(title) > 50:
+        error = "VIRHE: kappaleen nimi on liian pitkä"
+    elif not artist:
+        error = "VIRHE: artistin nimi puuttuu"
+    elif len(artist) > 50:
+        error = "VIRHE: artistin nimi on liian pitkä"
+    elif not tabulatuuri:
+        error = "VIRHE: tabulatuuri puuttuu"
+    elif len(tabulatuuri) > TAB_MAX_LENGTH:
+        error = "VIRHE: tabulatuurin pituus on liian pitkä"
+    if error:
+        flash(error)
+        flash(form_data, "song_form")
         return redirect(url_for("songs"))
     user_id = session.get("user_id")
 
@@ -438,6 +471,7 @@ def create():
         flash("VIRHE: tunnus on jo varattu")
         return redirect(url_for("register"))
 
+    flash("Tunnus luotu")
     return redirect(url_for("index"))
 
 def require_user_logged_in():
