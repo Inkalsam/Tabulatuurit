@@ -5,6 +5,13 @@ body {
   background-color: rgb(142, 182, 195);
 }
 
+.tabulature-editor {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 18rem;
+  font-family: monospace;
+}
+
 .song {
 border: 2px solid black;
   margin: 1em;
