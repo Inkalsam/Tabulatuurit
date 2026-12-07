@@ -139,7 +139,15 @@ def show_user(user_id):
     if not user:
         return "Käyttäjää ei löytynyt", 404
     songs = users.get_songs(user_id)
-    return render_template("show_user.html", user=user, songs=songs)
+    review_count, review_average = users.get_review_stats(user_id)
+    return render_template(
+        "show_user.html",
+        user=user,
+        songs=songs,
+        review_count=review_count,
+        review_average=review_average,
+        is_own_profile=session.get("user_id") == user["id"],
+    )
 
 @app.route("/songs/<int:song_id>")
 def song(song_id):

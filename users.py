@@ -11,6 +11,15 @@ def get_songs(user_id):
     sql = "SELECT id, title FROM songs WHERE user_id = ? ORDER BY id DESC"
     return db.query(sql, [user_id])
 
+def get_review_stats(user_id):
+    sql = """SELECT COUNT(reviews.id) AS review_count,
+                    AVG(reviews.rating) AS review_average
+             FROM reviews
+             JOIN songs ON reviews.song_id = songs.id
+             WHERE songs.user_id = ?"""
+    result = db.query(sql, [user_id])
+    return result[0]["review_count"], result[0]["review_average"]
+
 def create_user(username, password):
     password_hash = generate_password_hash(password)
     sql = "INSERT INTO users (username, password_hash) VALUES (?, ?)"

@@ -1,16 +1,36 @@
 {% extends "layout.html" %}
 
-{% block title %}{{ user.username }}{% endblock %}
+{% block title %}{% if is_own_profile %}Omat sivut{% else %}Käyttäjän {{ user.username }} sivu{% endif %}{% endblock %}
 
 {% block content %}
-
-    <h2> käyttäjä {{ user.username }}</h2>
-    <p>Käyttäjällä on yhteensä {{ songs|length }} kappaletta.</p>
-    <h3>Kappaleet:</h3> 
-
-    <ul>
+    <section class="user-profile">
+      <header class="user-profile-header">
+        <h2>{% if is_own_profile %}Omat sivut{% else %}Käyttäjän {{ user.username }} sivu{% endif %}</h2>
+      </header>
+      <p class="user-profile-count">
+        {% if is_own_profile %}Sinulla on{% else %}Käyttäjällä on{% endif %}
+        yhteensä <strong>{{ songs|length }}</strong>
+        {% if songs|length == 1 %}kappale{% else %}kappaletta{% endif %}.
+      </p>
+      <p class="user-profile-rating">
+        Tabulatuurien arvioiden keskiarvo:
+        {% if review_count %}
+          <strong>{{ "%.1f"|format(review_average) }} / 5</strong>
+          ({{ review_count }}
+          {% if review_count == 1 %}arvio{% else %}arviota{% endif %})
+        {% else %}
+          Ei vielä arvioita.
+        {% endif %}
+      </p>
+    {% if songs %}
+      <section class="user-profile-songs">
+        <h3>{% if is_own_profile %}Omat kappaleet{% else %}Kappaleet{% endif %}</h3>
+        <ul class="user-profile-songs-list">
         {% for song in songs %}
         <li><a href="{{ url_for('song', song_id=song.id) }}">{{ song.title }}</a></li>
         {% endfor %}
-    </ul>
+        </ul>
+      </section>
+    {% endif %}
+    </section>
 {% endblock %}
