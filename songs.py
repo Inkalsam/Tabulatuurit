@@ -86,7 +86,10 @@ def save_review(song_id, user_id, rating):
     )
 
 
-def get_songs():
+def get_song_count():
+    return db.query("SELECT COUNT(*) AS count FROM songs")[0]["count"]
+
+def get_songs(limit=10, offset=0):
     sql = """SELECT songs.id,
                     songs.title,
                     users.id AS user_id,
@@ -99,8 +102,9 @@ def get_songs():
                      WHERE reviews.song_id = songs.id) AS review_average
              FROM songs
              LEFT JOIN users ON songs.user_id = users.id
-             ORDER BY songs.id DESC"""
-    return db.query(sql)
+             ORDER BY songs.id DESC
+             LIMIT ? OFFSET ?"""
+    return db.query(sql, [limit, offset])
 
 def search_songs(query):
     search_term = f"%{query}%"

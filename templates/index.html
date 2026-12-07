@@ -3,7 +3,8 @@
 {% block title %}Tabulatuurit{% endblock %}
 
 {% block content %}
-<h2>Kaikki kappaleet</h2>
+<h2>Kappaleet</h2>
+<p class="song-count">Kappaleita yhteensä: {{ song_count }}</p>
 
 
 <ul class="songs-list">
@@ -21,4 +22,15 @@
   </li>
   {% endfor %}
 </ul>
+{% if page_count > 1 %}
+  <nav aria-label="Sivunumerot">
+    Sivu {{ page }} / {{ page_count }} &nbsp;
+  {% if page > 1 %}
+    <a href="{{ url_for('index', page=page - 1) }}" rel="prev">Edellinen sivu</a>
+  {% endif %}
+  {% if page < page_count %}
+    <a href="{{ url_for('index', page=page + 1) }}" rel="next">Seuraava sivu</a>
+  {% endif %}
+</nav>
+{% endif %}
 {% endblock %}

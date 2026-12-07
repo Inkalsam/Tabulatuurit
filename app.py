@@ -28,6 +28,7 @@ def handle_forbidden(_error):
 TAB_STRINGS = ("e", "B", "G", "D", "A", "E")
 TAB_MEASURE_LENGTH = 19
 TAB_MAX_LENGTH = 1000
+SONGS_PER_PAGE = 10
 
 @app.before_request
 def ensure_csrf_token():
@@ -36,8 +37,21 @@ def ensure_csrf_token():
 
 @app.route("/")
 def index():
-    all_songs = song_service.get_songs()
-    return render_template("index.html", songs=all_songs)
+    song_count = song_service.get_song_count()
+    page_count = max(1, (song_count + SONGS_PER_PAGE - 1) // SONGS_PER_PAGE)
+    page = request.args.get("page", 1, type=int) or 1
+    page = min(max(page, 1), page_count)
+    page_songs = song_service.get_songs(
+        limit=SONGS_PER_PAGE,
+        offset=(page - 1) * SONGS_PER_PAGE,
+    )
+    return render_template(
+        "index.html",
+        songs=page_songs,
+        song_count=song_count,
+        page=page,
+        page_count=page_count,
+    )
 
 def check_csrf():
     form_token = request.form.get("csrf_token", "")
