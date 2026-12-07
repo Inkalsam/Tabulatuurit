@@ -9,36 +9,43 @@
 </head>
 
 <body>
-    <h1>Tabulatuurit</h1>
+  <div class="site-shell">
+    <header class="site-header">
+      <div class="site-heading-row">
+        <h1 class="site-title">
+          <a class="site-title-link" href="{{ url_for('index') }}">Tabulatuurit</a>
+        </h1>
+      </div>
 
-  {% if session.user_id %}
-  <p>
-    Olet kirjautunut nimellä <a href="{{ url_for('show_user', user_id=session.user_id) }}">{{ session.username }}</a>
-  </p>
-  {% endif %}
-
-    <nav>
-      <a href="/">Etusivu</a>
-      <a href="{{ url_for('find_song') }}">Etsi kappale</a>
+      <nav class="site-nav" aria-label="Päänavigaatio">
+        <a href="/">Etusivu</a>
+        <a href="{{ url_for('find_song') }}">Etsi kappale</a>
       {% if session.user_id %}
-      <a href="{{ url_for('songs') }}">Uusi kappale</a>
-      <form action="{{ url_for('logout') }}" method="post" class="logout-form">
-        <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-        <button type="submit">Kirjaudu ulos</button>
-      </form>
+        <a href="{{ url_for('songs') }}">Uusi kappale</a>
+        <form action="{{ url_for('logout') }}" method="post" class="logout-form">
+          <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+          <button type="submit">Kirjaudu ulos</button>
+        </form>
       {% else %}
-      <a href="/login">Kirjaudu sisään</a>
-      <a href="/register">Luo tunnus</a>
+        <a href="{{ url_for('login') }}">Kirjaudu sisään</a>
+        <a href="{{ url_for('register') }}">Luo tunnus</a>
       {% endif %}
+      </nav>
+      {% if session.user_id %}
+      <p class="user-status">
+        Olet kirjautunut nimellä
+        <a href="{{ url_for('show_user', user_id=session.user_id) }}">{{ session.username }}</a>
+      </p>
+      {% endif %}
+    </header>
 
-    </nav>
-
+    <main class="site-content">
   {% for message in get_flashed_messages() %}
-  <div class="info">
-    {{ message }}
-  </div>
+      <div class="info">{{ message }}</div>
   {% endfor %}
 
   {% block content %}{% endblock %}
+    </main>
+  </div>
 </body>
 </html>

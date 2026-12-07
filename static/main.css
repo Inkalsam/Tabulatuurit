@@ -1,8 +1,84 @@
 body {
   margin: auto;
-  max-width: 50em;
+  max-width: 60em;
   font-family: sans-serif;
   background-color: rgb(142, 182, 195);
+}
+
+.site-shell {
+  min-height: 100vh;
+  background-color: #fff;
+  box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0.12);
+}
+
+.site-header {
+  padding: 1.5rem 2rem 0;
+}
+
+.site-heading-row {
+  display: block;
+}
+
+.site-title {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border: 2px solid rgba(0, 0, 0, 0.15);
+  border-radius: 0.6rem;
+  background-color: rgb(142, 182, 195);
+  font-size: 2rem;
+}
+
+.site-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.site-title-link:focus-visible {
+  outline: 2px solid #17343e;
+  outline-offset: 3px;
+}
+
+.user-status {
+  margin: 0.75rem 0 0;
+  text-align: left;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding: 0.6rem;
+  border-radius: 0.6rem;
+  background-color: #edf3f5;
+}
+
+.site-nav a,
+.site-nav button {
+  display: inline-block;
+  padding: 0.65rem 0.9rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background-color: #fff;
+  color: #17343e;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.site-nav a:hover,
+.site-nav button:hover {
+  background-color: rgb(142, 182, 195);
+}
+
+.logout-form {
+  margin: 0;
+}
+
+.site-content {
+  padding: 1rem 2rem 2rem;
 }
 
 .tabulature-editor {
@@ -77,4 +153,14 @@ border: 2px solid black;
 
 .user-profile-songs-list a {
   font-weight: 600;
+}
+
+@media (max-width: 36em) {
+  .site-header {
+    padding: 1rem 1rem 0;
+  }
+
+  .site-content {
+    padding: 1rem;
+  }
 }
