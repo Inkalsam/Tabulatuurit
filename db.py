@@ -136,6 +136,13 @@ def ensure_images_schema():
     finally:
         con.close()
 
+def initialize_schema():
+    ensure_songs_schema()
+    ensure_song_classes_schema()
+    ensure_comments_schema()
+    ensure_reviews_schema()
+    ensure_images_schema()
+
 def execute(sql, params=[]):
     con = get_connection()
     try:

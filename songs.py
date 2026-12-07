@@ -19,8 +19,6 @@ def add_song(title, artist, tabulatuuri, user_id, classes):
     if not title or not artist or not tabulatuuri:
         return "VIRHE: kaikki kentät ovat pakollisia", 400
     try:
-        db.ensure_songs_schema()
-        db.ensure_song_classes_schema()
         sql = "INSERT INTO songs (title, artist, tab, user_id) VALUES (?, ?, ?, ?)"
         db.execute(sql, [title, artist, tabulatuuri, user_id])
         song_id = db.last_insert_id()
@@ -34,12 +32,10 @@ def add_song(title, artist, tabulatuuri, user_id, classes):
 
 
 def add_comment(song_id, user_id, content):
-    db.ensure_comments_schema()
     sql = "INSERT INTO comments (song_id, user_id, content) VALUES (?, ?, ?)"
     db.execute(sql, [song_id, user_id, content])
 
 def get_comments(song_id):
-    db.ensure_comments_schema()
     sql = """SELECT comments.content, users.id AS user_id, users.username
              FROM comments
              JOIN users ON comments.user_id = users.id
@@ -49,17 +45,14 @@ def get_comments(song_id):
     return result
 
 def get_images(song_id):
-    db.ensure_images_schema()
     sql = "SELECT id FROM images WHERE song_id = ?"
     return db.query(sql, [song_id])
 
 def add_image(song_id, image):
-    db.ensure_images_schema()
     sql = "INSERT INTO images (song_id, image) VALUES (?, ?)"
     db.execute(sql, [song_id, image])
 
 def get_image(image_id):
-    db.ensure_images_schema()
     sql = "SELECT image FROM images WHERE id = ?"
     result = db.query(sql, [image_id])
     return result[0]["image"] if result else None
@@ -70,7 +63,6 @@ def remove_image(song_id, image_id):
 
 
 def get_review_data(song_id, user_id):
-    db.ensure_reviews_schema()
     summary = db.query(
         "SELECT COUNT(*) AS count, AVG(rating) AS average "
         "FROM reviews WHERE song_id = ?",
@@ -85,7 +77,6 @@ def get_review_data(song_id, user_id):
     )
 
 def save_review(song_id, user_id, rating):
-    db.ensure_reviews_schema()
     db.execute(
         """INSERT INTO reviews (song_id, user_id, rating)
            VALUES (?, ?, ?)
@@ -96,9 +87,6 @@ def save_review(song_id, user_id, rating):
 
 
 def get_songs():
-    db.ensure_songs_schema()
-    db.ensure_comments_schema()
-    db.ensure_reviews_schema()
     sql = """SELECT songs.id,
                     songs.title,
                     users.id AS user_id,
@@ -115,7 +103,6 @@ def get_songs():
     return db.query(sql)
 
 def search_songs(query):
-    db.ensure_songs_schema()
     search_term = f"%{query}%"
     sql = """SELECT id, title, artist
              FROM songs
@@ -125,7 +112,6 @@ def search_songs(query):
     return result if result else None
 
 def get_song(song_id):
-    db.ensure_songs_schema()
     sql = """SELECT songs.id,
                     songs.title,
                     songs.artist,
@@ -139,7 +125,6 @@ def get_song(song_id):
     return result[0] if result else None
 
 def get_classes(song_id):
-    db.ensure_song_classes_schema()
     result = db.query(
         "SELECT title, value FROM song_classes WHERE song_id = ?",
         [song_id],
@@ -150,7 +135,6 @@ def update_song(song_id, user_id, title, artist, tabulatuuri, classes):
     if not title or not artist or not tabulatuuri:
         return "VIRHE: kaikki kentät ovat pakollisia", 400
     try:
-        db.ensure_song_classes_schema()
         sql = "UPDATE songs SET title = ?, artist = ?, tab = ? WHERE id = ? AND user_id = ?"
         db.execute(sql, [title, artist, tabulatuuri, song_id, user_id])
         db.execute("DELETE FROM song_classes WHERE song_id = ?", [song_id])
@@ -163,9 +147,6 @@ def update_song(song_id, user_id, title, artist, tabulatuuri, classes):
 
 def delete_song(song_id, user_id):
     try:
-        db.ensure_comments_schema()
-        db.ensure_images_schema()
-        db.ensure_reviews_schema()
         db.execute(
             """DELETE FROM comments
                WHERE song_id IN (
@@ -187,7 +168,6 @@ def delete_song(song_id, user_id):
                )""",
             [song_id, user_id],
         )
-        db.ensure_song_classes_schema()
         db.execute(
             """DELETE FROM song_classes
                WHERE song_id IN (

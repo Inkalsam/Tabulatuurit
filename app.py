@@ -10,6 +10,7 @@ import users
 
 app = Flask(__name__)
 app.config.from_object(config)
+db.initialize_schema()
 
 TAB_STRINGS = ("e", "B", "G", "D", "A", "E")
 TAB_MEASURE_LENGTH = 19
