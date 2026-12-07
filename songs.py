@@ -108,8 +108,7 @@ def search_songs(query):
              FROM songs
              WHERE title LIKE ? OR artist LIKE ?
              ORDER BY id DESC"""
-    result = db.query(sql, [search_term, search_term])
-    return result if result else None
+    return db.query(sql, [search_term, search_term])
 
 def get_song(song_id):
     sql = """SELECT songs.id,
