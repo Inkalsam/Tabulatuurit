@@ -3,16 +3,16 @@
 {% block title %}{% if is_own_profile %}Omat sivut{% else %}Käyttäjän {{ user.username }} sivu{% endif %}{% endblock %}
 
 {% block content %}
-    <section class="user-profile">
-      <header class="user-profile-header">
+    <section>
+      <header>
         <h2>{% if is_own_profile %}Omat sivut{% else %}Käyttäjän {{ user.username }} sivu{% endif %}</h2>
       </header>
-      <p class="user-profile-count">
+      <p>
         {% if is_own_profile %}Sinulla on{% else %}Käyttäjällä on{% endif %}
-        yhteensä <strong>{{ songs|length }}</strong>
-        {% if songs|length == 1 %}kappale{% else %}kappaletta{% endif %}.
+        yhteensä <strong>{{ song_count }}</strong>
+        {% if song_count == 1 %}kappale{% else %}kappaletta{% endif %}.
       </p>
-      <p class="user-profile-rating">
+      <p>
         Tabulatuurien arvioiden keskiarvo:
         {% if review_count %}
           <strong>{{ "%.1f"|format(review_average) }} / 5</strong>
@@ -23,14 +23,54 @@
         {% endif %}
       </p>
     {% if songs %}
-      <section class="user-profile-songs">
+      <section>
         <h3>{% if is_own_profile %}Omat kappaleet{% else %}Kappaleet{% endif %}</h3>
-        <ul class="user-profile-songs-list">
+        <ul>
         {% for song in songs %}
         <li><a href="{{ url_for('song', song_id=song.id) }}">{{ song.title }}</a></li>
         {% endfor %}
         </ul>
+        {% if page_count > 1 %}
+        <nav aria-label="Sivunumerot">
+          Sivu {{ page }} / {{ page_count }} &nbsp;
+          {% if page > 1 %}
+          <a href="{{ url_for('show_user', user_id=user.id, page=page - 1, review_page=review_page) }}" rel="prev">Edellinen sivu</a>
+          {% endif %}
+          {% if page < page_count %}
+          <a href="{{ url_for('show_user', user_id=user.id, page=page + 1, review_page=review_page) }}" rel="next">Seuraava sivu</a>
+          {% endif %}
+        </nav>
+        {% endif %}
       </section>
     {% endif %}
+      <section>
+        <h3>Arvostellut kappaleet</h3>
+        {% if reviewed_songs %}
+        <ul>
+          {% for reviewed_song in reviewed_songs %}
+          <li>
+            <a href="{{ url_for('song', song_id=reviewed_song.id) }}">{{ reviewed_song.title }}</a>
+            – {% if is_own_profile %}oma arvosana{% else %}arvosana{% endif %}
+            {{ reviewed_song.rating }}/5
+          </li>
+          {% endfor %}
+        </ul>
+        {% if review_page_count > 1 %}
+        <nav aria-label="Arvosteltujen kappaleiden sivunumerot">
+          Sivu {{ review_page }} / {{ review_page_count }} &nbsp;
+          {% if review_page > 1 %}
+          <a href="{{ url_for('show_user', user_id=user.id, page=page, review_page=review_page - 1) }}" rel="prev">Edellinen sivu</a>
+          {% endif %}
+          {% if review_page < review_page_count %}
+          <a href="{{ url_for('show_user', user_id=user.id, page=page, review_page=review_page + 1) }}" rel="next">Seuraava sivu</a>
+          {% endif %}
+        </nav>
+        {% endif %}
+        {% else %}
+        <p>
+          {% if is_own_profile %}Et ole vielä arvostellut kappaleita.{% else %}Käyttäjä ei ole vielä arvostellut kappaleita.{% endif %}
+        </p>
+        {% endif %}
+      </section>
     </section>
 {% endblock %}

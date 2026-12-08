@@ -162,12 +162,38 @@ def show_user(user_id):
     user = users.get_user(user_id)
     if not user:
         return "Käyttäjää ei löytynyt", 404
-    songs = users.get_songs(user_id)
+    song_count = users.get_song_count(user_id)
+    page_count = max(1, (song_count + SONGS_PER_PAGE - 1) // SONGS_PER_PAGE)
+    page = request.args.get("page", 1, type=int) or 1
+    page = min(max(page, 1), page_count)
+    songs = users.get_songs(
+        user_id,
+        limit=SONGS_PER_PAGE,
+        offset=(page - 1) * SONGS_PER_PAGE,
+    )
+    reviewed_song_count = users.get_reviewed_song_count(user_id)
+    review_page_count = max(
+        1, (reviewed_song_count + SONGS_PER_PAGE - 1) // SONGS_PER_PAGE
+    )
+    review_page = request.args.get("review_page", 1, type=int) or 1
+    review_page = min(max(review_page, 1), review_page_count)
+    reviewed_songs = users.get_reviewed_songs(
+        user_id,
+        limit=SONGS_PER_PAGE,
+        offset=(review_page - 1) * SONGS_PER_PAGE,
+    )
     review_count, review_average = users.get_review_stats(user_id)
     return render_template(
         "show_user.html",
         user=user,
         songs=songs,
+        reviewed_songs=reviewed_songs,
+        song_count=song_count,
+        page=page,
+        page_count=page_count,
+        reviewed_song_count=reviewed_song_count,
+        review_page=review_page,
+        review_page_count=review_page_count,
         review_count=review_count,
         review_average=review_average,
         is_own_profile=session.get("user_id") == user["id"],

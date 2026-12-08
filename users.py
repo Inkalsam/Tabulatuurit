@@ -7,9 +7,16 @@ def get_user(user_id):
     result = db.query(sql, [user_id])
     return result[0] if result else None
 
-def get_songs(user_id):
-    sql = "SELECT id, title FROM songs WHERE user_id = ? ORDER BY id DESC"
-    return db.query(sql, [user_id])
+def get_song_count(user_id):
+    sql = "SELECT COUNT(*) AS count FROM songs WHERE user_id = ?"
+    return db.query(sql, [user_id])[0]["count"]
+
+def get_songs(user_id, limit=10, offset=0):
+    sql = """SELECT id, title FROM songs
+             WHERE user_id = ?
+             ORDER BY id DESC
+             LIMIT ? OFFSET ?"""
+    return db.query(sql, [user_id, limit, offset])
 
 def get_review_stats(user_id):
     sql = """SELECT COUNT(reviews.id) AS review_count,
@@ -19,6 +26,19 @@ def get_review_stats(user_id):
              WHERE songs.user_id = ?"""
     result = db.query(sql, [user_id])
     return result[0]["review_count"], result[0]["review_average"]
+
+def get_reviewed_song_count(user_id):
+    sql = "SELECT COUNT(*) AS count FROM reviews WHERE user_id = ?"
+    return db.query(sql, [user_id])[0]["count"]
+
+def get_reviewed_songs(user_id, limit=10, offset=0):
+    sql = """SELECT songs.id, songs.title, reviews.rating
+             FROM reviews
+             JOIN songs ON reviews.song_id = songs.id
+             WHERE reviews.user_id = ?
+             ORDER BY reviews.id DESC
+             LIMIT ? OFFSET ?"""
+    return db.query(sql, [user_id, limit, offset])
 
 def create_user(username, password):
     password_hash = generate_password_hash(password)
