@@ -173,9 +173,15 @@ body {
 }
 
 .song {
-border: 2px solid black;
-  margin: 1em;
-  padding: 0.2em 0.5em;
+  margin: 1em 0;
+  padding: 0.6em 1em;
+  border: 1px solid #cccccc;
+  border-radius: 6px;
+  background-color: #ffffff;
+}
+
+.song > a:first-child {
+  font-weight: 600;
 }
 
 .songs-list {
