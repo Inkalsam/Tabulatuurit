@@ -27,6 +27,7 @@ def handle_forbidden(_error):
 
 TAB_STRINGS = ("e", "B", "G", "D", "A", "E")
 TAB_MEASURE_LENGTH = 19
+TAB_MEASURES_PER_ROW = 4
 TAB_MAX_LENGTH = 1000
 SONGS_PER_PAGE = 10
 
@@ -74,14 +75,43 @@ def add_tab_measure(tabulature):
         return initial_tabulature(), None
 
     lines = tabulature.splitlines()
-    if len(lines) != len(TAB_STRINGS):
-        return tabulature, "Lisää tahti edellyttää kuutta riviä."
+    if len(lines) % len(TAB_STRINGS) != 0:
+        return tabulature, "Lisää tahti edellyttää kuuden rivin tabulatuuriblokkeja."
 
-    measure = "-" * TAB_MEASURE_LENGTH
-    extended = "\n".join(
-        f"{line[:-1]}{measure}|" if line.endswith("|") else f"{line}{measure}"
-        for line in lines
-    )
+    measures = []
+    string_labels = list(TAB_STRINGS)
+    for block_start in range(0, len(lines), len(TAB_STRINGS)):
+        rows = []
+        block_labels = []
+        for line in lines[block_start:block_start + len(TAB_STRINGS)]:
+            label, separator, contents = line.partition("|")
+            if not separator:
+                return tabulature, "Jokaisen tabulatuuririvin tulee sisältää pystyviiva."
+            row_measures = contents.split("|")
+            if row_measures[-1] == "":
+                row_measures.pop()
+            rows.append(row_measures)
+            block_labels.append(label)
+
+        measure_count = len(rows[0])
+        if not measure_count or any(len(row) != measure_count for row in rows):
+            return tabulature, "Kaikilla tabulatuuririveillä tulee olla sama määrä tahteja."
+        if block_start == 0:
+            string_labels = block_labels
+        measures.extend(
+            [[row[index] for row in rows] for index in range(measure_count)]
+        )
+
+    measures.append(["-" * TAB_MEASURE_LENGTH] * len(TAB_STRINGS))
+    extended_lines = []
+    for row_start in range(0, len(measures), TAB_MEASURES_PER_ROW):
+        row_measures = measures[row_start:row_start + TAB_MEASURES_PER_ROW]
+        for string_index, label in enumerate(string_labels):
+            measure_text = "|".join(
+                measure[string_index] for measure in row_measures
+            )
+            extended_lines.append(f"{label}|{measure_text}|")
+    extended = "\n".join(extended_lines)
     if len(extended) > TAB_MAX_LENGTH:
         return tabulature, "Tabulatuuri on saavuttanut 1000 merkin enimmäispituuden."
     return extended, None

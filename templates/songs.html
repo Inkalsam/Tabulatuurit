@@ -1,37 +1,39 @@
 {% extends "layout.html" %}
 
-{% block title %}Kappaleet{% endblock %}
+{% block title %}Uusi kappale{% endblock %}
 
 {% block content %}
-    <h2>Kappaleet</h2>
-  <form action="{{ url_for('create_item') }}" method="post">
-    <p>
-      <label for="title">Kappale:</label><br />
-      <input type="text" name="title" id="title" maxlength="50" value="{{ title }}" required />
-    </p>
-    <p>
-      <label for="artist">Artisti:</label><br />
-      <input type="text" name="artist" id="artist" maxlength="50" value="{{ artist }}" required />
-    </p>
-    <p>
-      <label for="tabulatuuri">Tabulatuuri:</label><br />
-      <textarea id="tabulatuuri" class="tabulature-editor" rows="12" name="tabulatuuri" maxlength="1000" required>{{ tabulatuuri }}</textarea>
-    </p>
-    <p>
-      <button type="submit" name="action" value="add_measure" formnovalidate>Lisää tahti</button>
-    </p>
-    {% for class in classes %}
-    <p>
-      <label for="class-{{ loop.index }}">{{ class }}:</label><br />
-      <select id="class-{{ loop.index }}" name="classes">
-        <option value="" {% if not selected_classes %}selected{% endif %}>Valitse</option>
-      {% for option in classes[class] %}
-      <option value="{{ class }}:{{ option }}" {% if (class ~ ':' ~ option) in selected_classes %}selected{% endif %}>{{ option }}</option>
+  <section class="song-create-page">
+    <h2>Uusi kappale</h2>
+    <form class="song-create-form" action="{{ url_for('create_item') }}" method="post">
+      <div class="song-create-field">
+        <label for="title">Kappale:</label>
+        <input type="text" name="title" id="title" maxlength="50" value="{{ title }}" required />
+      </div>
+      <div class="song-create-field">
+        <label for="artist">Artisti:</label>
+        <input type="text" name="artist" id="artist" maxlength="50" value="{{ artist }}" required />
+      </div>
+      <div class="song-create-field">
+        <label for="tabulatuuri">Tabulatuuri:</label>
+        <textarea id="tabulatuuri" class="tabulature-editor" rows="12" name="tabulatuuri" maxlength="1000" wrap="off" required>{{ tabulatuuri }}</textarea>
+        <button class="song-create-add-measure" type="submit" name="action" value="add_measure" formnovalidate>Lisää tahti</button>
+      </div>
+      {% for class in classes %}
+      <div class="song-create-field">
+        <label for="class-{{ loop.index }}">{{ class }}:</label>
+        <select id="class-{{ loop.index }}" name="classes">
+          <option value="" {% if not selected_classes %}selected{% endif %}>Valitse</option>
+          {% for option in classes[class] %}
+          <option value="{{ class }}:{{ option }}" {% if (class ~ ':' ~ option) in selected_classes %}selected{% endif %}>{{ option }}</option>
+          {% endfor %}
+        </select>
+      </div>
       {% endfor %}
-      </select>
-      </p>
-    {% endfor %}
-    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-    <input type="submit" value="Luo kappale" />
-  </form>
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+      <div class="song-create-actions">
+        <button class="song-create-submit" type="submit">Luo kappale</button>
+      </div>
+    </form>
+  </section>
 {% endblock %}

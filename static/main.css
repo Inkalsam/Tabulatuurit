@@ -60,8 +60,7 @@ body {
   display: inline-block;
   padding: 0.65rem 0.9rem;
   border: 0;
-  border-radius: 0.4rem;
-  background-color: #fff;
+  background-color: transparent;
   color: #17343e;
   font: inherit;
   text-decoration: none;
@@ -70,7 +69,7 @@ body {
 
 .site-nav a:hover,
 .site-nav button:hover {
-  background-color: rgb(142, 182, 195);
+  text-decoration: underline;
 }
 
 .logout-form {
@@ -86,6 +85,91 @@ body {
   width: 100%;
   min-height: 18rem;
   font-family: monospace;
+}
+
+.song-create-page {
+  max-width: 52rem;
+  margin: 1.5rem auto;
+}
+
+.song-create-page h2 {
+  margin-bottom: 1.25rem;
+}
+
+.song-create-field {
+  margin-bottom: 1.1rem;
+}
+
+.song-create-field label {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: #000;
+  font-weight: 600;
+}
+
+.song-create-field input,
+.song-create-field select,
+.song-create-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #aebfc4;
+  border-radius: 0.4rem;
+  background-color: #fff;
+  color: #17343e;
+  font: inherit;
+}
+
+.song-create-field input,
+.song-create-field select {
+  min-height: 2.75rem;
+}
+
+.song-create-field textarea {
+  display: block;
+  margin-bottom: 0.75rem;
+  resize: none;
+}
+
+.song-create-field textarea.tabulature-editor {
+  font-family: monospace;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.song-create-field input:focus,
+.song-create-field select:focus,
+.song-create-field textarea:focus {
+  border-color: #356a7a;
+  outline: 2px solid rgba(53, 106, 122, 0.2);
+}
+
+.song-create-add-measure,
+.song-create-submit {
+  padding: 0.7rem 1.1rem;
+  border: 0;
+  border-radius: 0.4rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.song-create-add-measure {
+  background-color: #e3ecef;
+  color: #17343e;
+}
+
+.song-create-add-measure:hover {
+  background-color: #d3e1e5;
+}
+
+.song-create-submit {
+  background-color: #245565;
+  color: #fff;
+}
+
+.song-create-submit:hover {
+  background-color: #173f4c;
 }
 
 .song {
@@ -121,13 +205,6 @@ border: 2px solid black;
 .search-header p {
   margin-top: 0;
   color: #46565b;
-}
-
-.search-form {
-  padding: 1.5rem;
-  border: 1px solid #d5e0e3;
-  border-radius: 0.75rem;
-  background-color: #f5f8f9;
 }
 
 .search-fields {
@@ -211,9 +288,5 @@ border: 2px solid black;
 
   .search-fields {
     grid-template-columns: 1fr;
-  }
-
-  .search-form {
-    padding: 1rem;
   }
 }
