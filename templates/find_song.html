@@ -3,31 +3,54 @@
 {% block title %}Etsi kappale{% endblock %}
 
 {% block content %}
-    <h2>Etsi kappale</h2>
+  <section class="search-page">
+    <header class="search-header">
+      <h2>Etsi kappale</h2>
+      <p>Etsi kappaleen nimellä, artistilla tai valitse genre.</p>
+    </header>
 
-    <form action="{{ url_for('find_song') }}" method="get">
-        <p>
-            <label for="query">Hakusana:</label>
-            <input id="query" type="text" name="query" value="{{ query }}" />
-        </p>
-        <input type="submit" value="Etsi" />
+    <form class="search-form" action="{{ url_for('find_song') }}" method="get">
+      <div class="search-fields">
+        <div class="search-field">
+          <label for="query">Hakusana</label>
+          <input id="query" type="search" name="query" value="{{ query }}" placeholder="Kappale tai artisti" />
+        </div>
+        <div class="search-field">
+          <label for="genre">Genre</label>
+          <select id="genre" name="genre">
+            <option value="">Kaikki genret</option>
+            {% for option in genres %}
+            <option value="{{ option }}" {% if genre == option %}selected{% endif %}>{{ option }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <button class="search-submit" type="submit">Etsi kappaleita</button>
     </form>
 
-    
-
-    {% if query %}
-    <h3>Tulokset</h3>
-    {% if results %}
-    <ul>
+    {% if query or genre %}
+    <section class="search-results" aria-live="polite">
+      <h3>Tulokset</h3>
+      {% if results %}
+      <ul class="songs-list">
         {% for song in results %}
-        <li>
-            <a href="{{ url_for('song', song_id=song.id) }}">{{ song.title }}</a>
-            - {{ song.artist }}
+        <li class="song">
+          <a href="{{ url_for('song', song_id=song.id) }}">{{ song.title }}</a><br>
+          Artisti: {{ song.artist }}<br>
+          Tekijä: <a href="{{ url_for('show_user', user_id=song.user_id) }}">{{ song.username }}</a><br>
+          {% if song.review_count %}
+            Arvostelujen keskiarvo:
+            {{ "%.1f"|format(song.review_average) }} / 5 ({{ song.review_count }} arviota)
+          {% else %}
+            Ei vielä arvioita
+          {% endif %}
         </li>
         {% endfor %}
-    </ul>
-    {% else %}
-    <p>Ei tuloksia.</p>
+      </ul>
+      {% else %}
+      <p class="search-empty">Ei tuloksia. Kokeile toista hakusanaa tai genreä.</p>
+      {% endif %}
+    </section>
     {% endif %}
-    {% endif %}
+  </section>
 {% endblock %}

@@ -89,8 +89,18 @@ def add_tab_measure(tabulature):
 @app.route("/find_song")
 def find_song():
     query = request.args.get("query", "").strip()
-    results = song_service.search_songs(query) if query else []
-    return render_template("find_song.html", query=query, results=results)
+    genre = request.args.get("genre", "").strip()
+    genres = song_service.get_all_classes().get("Genre", [])
+    if genre and genre not in genres:
+        abort(400)
+    results = song_service.search_songs(query, genre) if query or genre else []
+    return render_template(
+        "find_song.html",
+        query=query,
+        genre=genre,
+        genres=genres,
+        results=results,
+    )
 
 def render_songs_form(form_data=None):
     form_data = form_data or {}

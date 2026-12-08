@@ -105,6 +105,93 @@ border: 2px solid black;
   font-size: 0.9rem;
 }
 
+.search-page {
+  max-width: 46rem;
+  margin: 1.5rem auto;
+}
+
+.search-header {
+  margin-bottom: 1.25rem;
+}
+
+.search-header h2 {
+  margin-bottom: 0.4rem;
+}
+
+.search-header p {
+  margin-top: 0;
+  color: #46565b;
+}
+
+.search-form {
+  padding: 1.5rem;
+  border: 1px solid #d5e0e3;
+  border-radius: 0.75rem;
+  background-color: #f5f8f9;
+}
+
+.search-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.search-field label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+
+.search-field input,
+.search-field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #aebfc4;
+  border-radius: 0.4rem;
+  background-color: #fff;
+  color: #17343e;
+  font: inherit;
+}
+
+.search-field input:focus,
+.search-field select:focus {
+  border-color: #356a7a;
+  outline: 2px solid rgba(53, 106, 122, 0.2);
+}
+
+.search-submit {
+  margin-top: 1.1rem;
+  padding: 0.7rem 1.1rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background-color: #245565;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search-submit:hover {
+  background-color: #173f4c;
+}
+
+.search-results {
+  margin-top: 2rem;
+}
+
+.search-results h3 {
+  margin-bottom: 0.75rem;
+}
+
+.search-empty {
+  padding: 1rem;
+  border-radius: 0.5rem;
+  background-color: #f5f8f9;
+  color: #46565b;
+}
+
 .info {
   border: 2px solid black;
   margin: 1em;
@@ -167,6 +254,14 @@ border: 2px solid black;
   }
 
   .site-content {
+    padding: 1rem;
+  }
+
+  .search-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .search-form {
     padding: 1rem;
   }
 }

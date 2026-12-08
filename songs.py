@@ -106,13 +106,40 @@ def get_songs(limit=10, offset=0):
              LIMIT ? OFFSET ?"""
     return db.query(sql, [limit, offset])
 
-def search_songs(query):
-    search_term = f"%{query}%"
-    sql = """SELECT id, title, artist
+def search_songs(query, genre=""):
+    conditions = []
+    params = []
+    if query:
+        search_term = f"%{query}%"
+        conditions.append("(songs.title LIKE ? OR songs.artist LIKE ?)")
+        params.extend([search_term, search_term])
+    if genre:
+        conditions.append(
+            """EXISTS (
+                   SELECT 1 FROM song_classes
+                   WHERE song_classes.song_id = songs.id
+                     AND song_classes.title = 'Genre'
+                     AND song_classes.value = ?
+               )"""
+        )
+        params.append(genre)
+
+    sql = """SELECT songs.id,
+                    songs.title,
+                    songs.artist,
+                    users.id AS user_id,
+                    users.username,
+                    (SELECT COUNT(*) FROM reviews
+                     WHERE reviews.song_id = songs.id) AS review_count,
+                    (SELECT AVG(reviews.rating) FROM reviews
+                     WHERE reviews.song_id = songs.id) AS review_average
              FROM songs
-             WHERE title LIKE ? OR artist LIKE ?
-             ORDER BY id DESC"""
-    return db.query(sql, [search_term, search_term])
+             LEFT JOIN users ON songs.user_id = users.id
+             WHERE """
+    where_clause = " AND ".join(conditions) if conditions else "1=1"
+    sql += where_clause
+    sql += " ORDER BY songs.id DESC"
+    return db.query(sql, params)
 
 def get_song(song_id):
     sql = """SELECT songs.id,
