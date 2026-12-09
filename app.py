@@ -57,7 +57,11 @@ def index():
 def check_csrf():
     form_token = request.form.get("csrf_token", "")
     session_token = session.get("csrf_token", "")
-    if not form_token or not session_token or not secrets.compare_digest(form_token, session_token):
+    if (
+        not form_token
+        or not session_token
+        or not secrets.compare_digest(form_token, session_token)
+    ):
         abort(403)
 
 @app.template_filter()
@@ -76,7 +80,10 @@ def add_tab_measure(tabulature):
 
     lines = tabulature.splitlines()
     if len(lines) % len(TAB_STRINGS) != 0:
-        return tabulature, "Lisää tahti edellyttää kuuden rivin tabulatuuriblokkeja."
+        return (
+            tabulature,
+            "Lisää tahti edellyttää kuuden rivin tabulatuuriblokkeja.",
+        )
 
     measures = []
     string_labels = list(TAB_STRINGS)
@@ -86,7 +93,10 @@ def add_tab_measure(tabulature):
         for line in lines[block_start:block_start + len(TAB_STRINGS)]:
             label, separator, contents = line.partition("|")
             if not separator:
-                return tabulature, "Jokaisen tabulatuuririvin tulee sisältää pystyviiva."
+                return (
+                    tabulature,
+                    "Jokaisen tabulatuuririvin tulee sisältää pystyviiva.",
+                )
             row_measures = contents.split("|")
             if row_measures[-1] == "":
                 row_measures.pop()
@@ -95,7 +105,10 @@ def add_tab_measure(tabulature):
 
         measure_count = len(rows[0])
         if not measure_count or any(len(row) != measure_count for row in rows):
-            return tabulature, "Kaikilla tabulatuuririveillä tulee olla sama määrä tahteja."
+            return (
+                tabulature,
+                "Kaikilla tabulatuuririveillä tulee olla sama määrä tahteja.",
+            )
         if block_start == 0:
             string_labels = block_labels
         measures.extend(
@@ -113,7 +126,10 @@ def add_tab_measure(tabulature):
             extended_lines.append(f"{label}|{measure_text}|")
     extended = "\n".join(extended_lines)
     if len(extended) > TAB_MAX_LENGTH:
-        return tabulature, "Tabulatuuri on saavuttanut 1000 merkin enimmäispituuden."
+        return (
+            tabulature,
+            "Tabulatuuri on saavuttanut 1000 merkin enimmäispituuden.",
+        )
     return extended, None
 
 @app.route("/find_song")
@@ -368,7 +384,10 @@ def edit_song(song_id):
     if not song_details:
         return "Kappaletta ei löytynyt", 404
     song_to_edit = song_details
-    if not session.get("user_id") or session["user_id"] != song_to_edit["user_id"]:
+    if (
+        not session.get("user_id")
+        or session["user_id"] != song_to_edit["user_id"]
+    ):
         abort(403)
 
     if request.method == "POST":
@@ -415,7 +434,10 @@ def edit_song(song_id):
                 if len(parts) != 2:
                     abort(403)
                 title_name, value = parts
-                if title_name not in all_classes or value not in all_classes[title_name]:
+                if (
+                    title_name not in all_classes
+                    or value not in all_classes[title_name]
+                ):
                     abort(403)
                 classes.append((title_name, value))
         result = song_service.update_song(
@@ -437,7 +459,8 @@ def edit_song(song_id):
             "artist": song_to_edit["artist"],
             "tabulatuuri": song_to_edit["tab"],
             "selected_classes": [
-                f"{class_name}:{value}" for class_name, value in song_classes.items()
+                f"{class_name}:{value}"
+                for class_name, value in song_classes.items()
             ],
         }
     )
@@ -459,7 +482,10 @@ def delete_song(song_id):
     song_details = song_service.get_song(song_id)
     if not song_details:
         return "Kappaletta ei löytynyt", 404
-    if not session.get("user_id") or session["user_id"] != song_details["user_id"]:
+    if (
+        not session.get("user_id")
+        or session["user_id"] != song_details["user_id"]
+    ):
         abort(403)
 
     if request.method == "GET":
@@ -479,7 +505,9 @@ def create_item():
     check_csrf()
 
     if request.form.get("action") == "add_measure":
-        tabulatuuri, error = add_tab_measure(request.form.get("tabulatuuri", ""))
+        tabulatuuri, error = add_tab_measure(
+            request.form.get("tabulatuuri", "")
+        )
         if error:
             flash(error)
         return render_songs_form({
@@ -526,10 +554,15 @@ def create_item():
             if len(parts) != 2:
                 abort(403)
             title_name, value = parts
-            if title_name not in all_classes or value not in all_classes[title_name]:
+            if (
+                title_name not in all_classes
+                or value not in all_classes[title_name]
+            ):
                 abort(403)
             classes.append((title_name, value))
-    result = song_service.add_song(title, artist, tabulatuuri, user_id, classes)
+    result = song_service.add_song(
+        title, artist, tabulatuuri, user_id, classes
+    )
     if result is not None:
         return result
 

@@ -19,11 +19,17 @@ def add_song(title, artist, tabulatuuri, user_id, classes):
     if not title or not artist or not tabulatuuri:
         return "VIRHE: kaikki kentät ovat pakollisia", 400
     try:
-        sql = "INSERT INTO songs (title, artist, tab, user_id) VALUES (?, ?, ?, ?)"
+        sql = (
+            "INSERT INTO songs (title, artist, tab, user_id) "
+            "VALUES (?, ?, ?, ?)"
+        )
         db.execute(sql, [title, artist, tabulatuuri, user_id])
         song_id = db.last_insert_id()
 
-        sql = "INSERT INTO song_classes (song_id, title, value) VALUES (?, ?, ?)"
+        sql = (
+            "INSERT INTO song_classes (song_id, title, value) "
+            "VALUES (?, ?, ?)"
+        )
         for title, value in classes:
             db.execute(sql, [song_id, title, value])
     except sqlite3.Error:
@@ -165,14 +171,22 @@ def update_song(song_id, user_id, title, artist, tabulatuuri, classes):
     if not title or not artist or not tabulatuuri:
         return "VIRHE: kaikki kentät ovat pakollisia", 400
     try:
-        sql = "UPDATE songs SET title = ?, artist = ?, tab = ? WHERE id = ? AND user_id = ?"
+        sql = (
+            "UPDATE songs SET title = ?, artist = ?, tab = ? "
+            "WHERE id = ? AND user_id = ?"
+        )
         db.execute(sql, [title, artist, tabulatuuri, song_id, user_id])
         db.execute("DELETE FROM song_classes WHERE song_id = ?", [song_id])
-        sql = "INSERT INTO song_classes (song_id, title, value) VALUES (?, ?, ?)"
+        sql = (
+            "INSERT INTO song_classes (song_id, title, value) "
+            "VALUES (?, ?, ?)"
+        )
         for title, value in classes:
             db.execute(sql, [song_id, title, value])
     except sqlite3.Error:
-        logging.getLogger(__name__).exception("Kappaleen muokkaaminen epäonnistui")
+        logging.getLogger(__name__).exception(
+            "Kappaleen muokkaaminen epäonnistui"
+        )
         return "VIRHE: kappaleen muokkaaminen epäonnistui", 500
 
 def delete_song(song_id, user_id):
@@ -208,5 +222,7 @@ def delete_song(song_id, user_id):
         sql = "DELETE FROM songs WHERE id = ? AND user_id = ?"
         db.execute(sql, [song_id, user_id])
     except sqlite3.Error:
-        logging.getLogger(__name__).exception("Kappaleen poistaminen epäonnistui")
+        logging.getLogger(__name__).exception(
+            "Kappaleen poistaminen epäonnistui"
+        )
         return "VIRHE: kappaleen poistaminen epäonnistui", 500

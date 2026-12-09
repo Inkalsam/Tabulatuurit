@@ -19,9 +19,14 @@ def ensure_songs_schema():
                 user_id INTEGER REFERENCES users(id)
             )
         """)
-        columns = {row["name"] for row in con.execute("PRAGMA table_info(songs)")}
+        columns = {
+            row["name"]
+            for row in con.execute("PRAGMA table_info(songs)")
+        }
         foreign_keys = con.execute("PRAGMA foreign_key_list(songs)").fetchall()
-        if "user_id" not in columns or any(row["from"] == "tab" for row in foreign_keys):
+        if "user_id" not in columns or any(
+            row["from"] == "tab" for row in foreign_keys
+        ):
             columns_to_copy = ["id", "title", "artist", "tab"]
             if "user_id" in columns:
                 columns_to_copy.append("user_id")
@@ -109,8 +114,13 @@ def ensure_images_schema():
                 image BLOB
             )
         """)
-        foreign_keys = con.execute("PRAGMA foreign_key_list(images)").fetchall()
-        if any(row["from"] == "song_id" and row["table"] != "songs" for row in foreign_keys):
+        foreign_keys = con.execute(
+            "PRAGMA foreign_key_list(images)"
+        ).fetchall()
+        if any(
+            row["from"] == "song_id" and row["table"] != "songs"
+            for row in foreign_keys
+        ):
             con.execute("PRAGMA foreign_keys = OFF")
             try:
                 con.execute("BEGIN")
