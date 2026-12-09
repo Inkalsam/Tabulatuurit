@@ -1,7 +1,10 @@
+"""Flask routes and helpers for the Tabulatuurit application."""
+
+import sqlite3
 import secrets
+
 import markupsafe
 from flask import Flask, abort
-import sqlite3
 from flask import (
     flash,
     get_flashed_messages,
@@ -23,6 +26,7 @@ db.initialize_schema()
 
 @app.errorhandler(403)
 def handle_forbidden(_error):
+    """Return the standard response for forbidden requests."""
     return "Ei käyttöoikeutta", 403
 
 TAB_STRINGS = ("e", "B", "G", "D", "A", "E")
@@ -33,11 +37,13 @@ SONGS_PER_PAGE = 10
 
 @app.before_request
 def ensure_csrf_token():
+    """Create a CSRF token for the session if one does not exist."""
     if "csrf_token" not in session:
         session["csrf_token"] = secrets.token_hex(16)
 
 @app.route("/")
 def index():
+    """Display a paginated list of songs."""
     song_count = song_service.get_song_count()
     page_count = max(1, (song_count + SONGS_PER_PAGE - 1) // SONGS_PER_PAGE)
     page = request.args.get("page", 1, type=int) or 1
@@ -55,6 +61,7 @@ def index():
     )
 
 def check_csrf():
+    """Stop the request if the submitted CSRF token is invalid."""
     form_token = request.form.get("csrf_token", "")
     session_token = session.get("csrf_token", "")
     if (
@@ -66,15 +73,18 @@ def check_csrf():
 
 @app.template_filter()
 def show_lines(content):
+    """Escape text and convert newline characters to HTML breaks."""
     content = str(markupsafe.escape(content))
     content = content.replace("\n", "<br />")
     return markupsafe.Markup(content)
 
 def initial_tabulature():
+    """Return an empty six-string tabulature measure."""
     measure = "-" * TAB_MEASURE_LENGTH
     return "\n".join(f"{string}|{measure}|" for string in TAB_STRINGS)
 
 def add_tab_measure(tabulature):
+    """Append a measure and arrange measures four across."""
     if not tabulature.strip():
         return initial_tabulature(), None
 
@@ -134,6 +144,7 @@ def add_tab_measure(tabulature):
 
 @app.route("/find_song")
 def find_song():
+    """Render song search results for a query and optional genre."""
     query = request.args.get("query", "").strip()
     genre = request.args.get("genre", "").strip()
     genres = song_service.get_all_classes().get("Genre", [])
@@ -149,6 +160,7 @@ def find_song():
     )
 
 def render_songs_form(form_data=None):
+    """Render the song creation form with supplied values."""
     form_data = form_data or {}
     return render_template(
         "songs.html",
@@ -159,8 +171,47 @@ def render_songs_form(form_data=None):
         selected_classes=form_data.get("selected_classes", []),
     )
 
+def validate_song_form(form_data):
+    """Return a validation error for submitted song form data."""
+    title = form_data["title"].strip()
+    artist = form_data["artist"].strip()
+    tabulatuuri = form_data["tabulatuuri"].strip()
+    if not title:
+        return "VIRHE: kappaleen nimi puuttuu"
+    if len(title) > 50:
+        return "VIRHE: kappaleen nimi on liian pitkä"
+    if not artist:
+        return "VIRHE: artistin nimi puuttuu"
+    if len(artist) > 50:
+        return "VIRHE: artistin nimi on liian pitkä"
+    if not tabulatuuri:
+        return "VIRHE: tabulatuuri puuttuu"
+    if len(tabulatuuri) > TAB_MAX_LENGTH:
+        return "VIRHE: tabulatuurin pituus on liian pitkä"
+    return None
+
+def get_selected_classes(entries):
+    """Validate and return selected class-title/value pairs."""
+    all_classes = song_service.get_all_classes()
+    selected = []
+    for entry in entries:
+        if not entry:
+            continue
+        parts = entry.split(":", 1)
+        if len(parts) != 2:
+            abort(403)
+        title_name, value = parts
+        if (
+            title_name not in all_classes
+            or value not in all_classes[title_name]
+        ):
+            abort(403)
+        selected.append((title_name, value))
+    return selected
+
 @app.route("/songs", strict_slashes=False)
 def songs():
+    """Display the song creation form to a logged-in user."""
     login_redirect = require_user_logged_in()
     if login_redirect:
         return login_redirect
@@ -169,6 +220,7 @@ def songs():
 
 @app.route("/create_comment", methods=["POST"])
 def create_comment():
+    """Validate and save a comment submitted for a song."""
     login_redirect = require_user_logged_in()
     if login_redirect:
         return login_redirect
@@ -205,14 +257,15 @@ def create_comment():
 
 @app.route("/user/<int:user_id>")
 def show_user(user_id):
-    user = users.get_user(user_id)
-    if not user:
+    """Display a user's songs, reviews, and profile statistics."""
+    profile_user = users.get_user(user_id)
+    if not profile_user:
         return "Käyttäjää ei löytynyt", 404
     song_count = users.get_song_count(user_id)
     page_count = max(1, (song_count + SONGS_PER_PAGE - 1) // SONGS_PER_PAGE)
     page = request.args.get("page", 1, type=int) or 1
     page = min(max(page, 1), page_count)
-    songs = users.get_songs(
+    uploaded_songs = users.get_songs(
         user_id,
         limit=SONGS_PER_PAGE,
         offset=(page - 1) * SONGS_PER_PAGE,
@@ -231,8 +284,8 @@ def show_user(user_id):
     review_count, review_average = users.get_review_stats(user_id)
     return render_template(
         "show_user.html",
-        user=user,
-        songs=songs,
+        user=profile_user,
+        songs=uploaded_songs,
         reviewed_songs=reviewed_songs,
         song_count=song_count,
         page=page,
@@ -242,11 +295,12 @@ def show_user(user_id):
         review_page_count=review_page_count,
         review_count=review_count,
         review_average=review_average,
-        is_own_profile=session.get("user_id") == user["id"],
+        is_own_profile=session.get("user_id") == profile_user["id"],
     )
 
 @app.route("/songs/<int:song_id>")
 def song(song_id):
+    """Display a song with its tabulature, reviews, and comments."""
     song_details = song_service.get_song(song_id)
     if not song_details:
         return "Kappaletta ei löytynyt", 404
@@ -269,6 +323,7 @@ def song(song_id):
 
 @app.route("/image/<int:image_id>")
 def show_image(image_id):
+    """Return a stored song image as a PNG response."""
     image = song_service.get_image(image_id)
     if not image:
         abort(404)
@@ -279,6 +334,7 @@ def show_image(image_id):
 
 @app.route("/images/<int:song_id>")
 def edit_images(song_id):
+    """Display image management controls to the song owner."""
     login_redirect = require_user_logged_in()
     if login_redirect:
         return login_redirect
@@ -293,6 +349,7 @@ def edit_images(song_id):
 
 @app.route("/add_image", methods=["POST"])
 def add_image():
+    """Validate and save a PNG image for a song."""
     login_redirect = require_user_logged_in()
     if login_redirect:
         return login_redirect
@@ -330,6 +387,7 @@ def add_image():
 
 @app.route("/remove_image", methods=["POST"])
 def remove_images():
+    """Remove selected images from a song owned by the user."""
     login_redirect = require_user_logged_in()
     if login_redirect:
         return login_redirect
@@ -354,6 +412,7 @@ def remove_images():
 
 @app.route("/songs/<int:song_id>/review", methods=["POST"])
 def create_review(song_id):
+    """Validate and save a review for a song."""
     login_redirect = require_user_logged_in()
     if login_redirect:
         return login_redirect
@@ -380,6 +439,7 @@ def create_review(song_id):
 
 @app.route("/songs/<int:song_id>/edit", methods=["GET", "POST"])
 def edit_song(song_id):
+    """Edit a song when the logged-in user owns it."""
     song_details = song_service.get_song(song_id)
     if not song_details:
         return "Kappaletta ei löytynyt", 404
@@ -408,38 +468,13 @@ def edit_song(song_id):
         title = form_data["title"].strip()
         artist = form_data["artist"].strip()
         tabulatuuri = form_data["tabulatuuri"].strip()
-        error = None
-        if not title:
-            error = "VIRHE: kappaleen nimi puuttuu"
-        elif len(title) > 50:
-            error = "VIRHE: kappaleen nimi on liian pitkä"
-        elif not artist:
-            error = "VIRHE: artistin nimi puuttuu"
-        elif len(artist) > 50:
-            error = "VIRHE: artistin nimi on liian pitkä"
-        elif not tabulatuuri:
-            error = "VIRHE: tabulatuuri puuttuu"
-        elif len(tabulatuuri) > TAB_MAX_LENGTH:
-            error = "VIRHE: tabulatuurin pituus on liian pitkä"
+        error = validate_song_form(form_data)
         if error:
             flash(error)
             flash(form_data, f"edit_song_form_{song_id}")
             return redirect(url_for("edit_song", song_id=song_id))
 
-        classes = []
-        all_classes = song_service.get_all_classes()
-        for entry in request.form.getlist("classes"):
-            if entry:
-                parts = entry.split(":", 1)
-                if len(parts) != 2:
-                    abort(403)
-                title_name, value = parts
-                if (
-                    title_name not in all_classes
-                    or value not in all_classes[title_name]
-                ):
-                    abort(403)
-                classes.append((title_name, value))
+        classes = get_selected_classes(request.form.getlist("classes"))
         result = song_service.update_song(
             song_id, session["user_id"], title, artist, tabulatuuri, classes
         )
@@ -466,10 +501,11 @@ def edit_song(song_id):
     )
     return render_edit_song_form(song_to_edit, form_data)
 
-def render_edit_song_form(song, form_data):
+def render_edit_song_form(song_details, form_data):
+    """Render the song editing form with its current values."""
     return render_template(
         "edit_song.html",
-        song=song,
+        song=song_details,
         classes=song_service.get_all_classes(),
         form_title=form_data["title"],
         form_artist=form_data["artist"],
@@ -479,6 +515,7 @@ def render_edit_song_form(song, form_data):
 
 @app.route("/songs/<int:song_id>/delete", methods=["GET", "POST"])
 def delete_song(song_id):
+    """Display or process the song deletion form for the owner."""
     song_details = song_service.get_song(song_id)
     if not song_details:
         return "Kappaletta ei löytynyt", 404
@@ -499,6 +536,7 @@ def delete_song(song_id):
 
 @app.route("/songs/create", methods=["POST"])
 def create_item():
+    """Create a song or add a measure to the submitted tabulature."""
     login_redirect = require_user_logged_in()
     if login_redirect:
         return login_redirect
@@ -526,40 +564,14 @@ def create_item():
     title = form_data["title"].strip()
     artist = form_data["artist"].strip()
     tabulatuuri = form_data["tabulatuuri"].strip()
-    error = None
-    if not title:
-        error = "VIRHE: kappaleen nimi puuttuu"
-    elif len(title) > 50:
-        error = "VIRHE: kappaleen nimi on liian pitkä"
-    elif not artist:
-        error = "VIRHE: artistin nimi puuttuu"
-    elif len(artist) > 50:
-        error = "VIRHE: artistin nimi on liian pitkä"
-    elif not tabulatuuri:
-        error = "VIRHE: tabulatuuri puuttuu"
-    elif len(tabulatuuri) > TAB_MAX_LENGTH:
-        error = "VIRHE: tabulatuurin pituus on liian pitkä"
+    error = validate_song_form(form_data)
     if error:
         flash(error)
         flash(form_data, "song_form")
         return redirect(url_for("songs"))
     user_id = session.get("user_id")
 
-    all_classes = song_service.get_all_classes()
-
-    classes = []
-    for entry in request.form.getlist("classes"):
-        if entry:
-            parts = entry.split(":", 1)
-            if len(parts) != 2:
-                abort(403)
-            title_name, value = parts
-            if (
-                title_name not in all_classes
-                or value not in all_classes[title_name]
-            ):
-                abort(403)
-            classes.append((title_name, value))
+    classes = get_selected_classes(request.form.getlist("classes"))
     result = song_service.add_song(
         title, artist, tabulatuuri, user_id, classes
     )
@@ -570,10 +582,12 @@ def create_item():
 
 @app.route("/register")
 def register():
+    """Display the account registration form."""
     return render_template("register.html")
 
 @app.route("/create", methods=["POST"])
 def create():
+    """Validate and create a user account."""
     check_csrf()
 
     username = request.form.get("username", "").strip()
@@ -602,35 +616,38 @@ def create():
     return redirect(url_for("index"))
 
 def require_user_logged_in():
+    """Redirect to login when the session has no authenticated user."""
     if not session.get("user_id"):
         return redirect(url_for("login"))
+    return None
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    """Display the login page or process a login form."""
     if request.method == "GET":
         return render_template("login.html")
     check_csrf()
 
-    if request.method == "POST":
-        username = request.form.get("username", "").strip()
-        password = request.form.get("password", "")
+    username = request.form.get("username", "").strip()
+    password = request.form.get("password", "")
 
-        if not username or not password:
-            flash("VIRHE: Tunnus ja salasana ovat pakollisia")
-            return redirect(url_for("login"))
+    if not username or not password:
+        flash("VIRHE: Tunnus ja salasana ovat pakollisia")
+        return redirect(url_for("login"))
 
-        user_id = users.check_login(username, password)
-        if user_id:
-            session["user_id"] = user_id
-            session["username"] = username
-            session["csrf_token"] = secrets.token_hex(16)
-            return redirect("/")
-        else:
-            flash("Virhe: Väärä tunnus tai salasana")
-            return redirect(url_for("login"))
+    user_id = users.check_login(username, password)
+    if not user_id:
+        flash("Virhe: Väärä tunnus tai salasana")
+        return redirect(url_for("login"))
+
+    session["user_id"] = user_id
+    session["username"] = username
+    session["csrf_token"] = secrets.token_hex(16)
+    return redirect("/")
 
 @app.route("/logout", methods=["POST"])
 def logout():
+    """Clear the user session after validating the CSRF token."""
     check_csrf()
     session.clear()
     return redirect("/")
