@@ -53,7 +53,7 @@
     {% endif %}
     <ul>
     {% for comment in comments %}
-    <li>{{ comment.content }}, <a href="/user/{{ comment.user_id }}">{{ comment.username }}</a></li>
+    <li>{{ comment.content | show_lines }}, <a href="/user/{{ comment.user_id }}">{{ comment.username }}</a></li>
     {% endfor %}
     </ul>
     <h3>Lisää kommentti</h3>

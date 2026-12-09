@@ -12,7 +12,10 @@
 
     <form action="{{ url_for('remove_images') }}" method="post">
     {% for image in images %}
-    <input type="checkbox" name="image_id" value="{{ image.id }}">
+    <p>
+        <input id="image-{{ image.id }}" type="checkbox" name="image_id" value="{{ image.id }}">
+        <label for="image-{{ image.id }}">Poista tämä kuva</label>
+    </p>
     <p>
         <img class="tabulature-image" src="{{ url_for('show_image', image_id=image.id) }}" alt="Tabulatuurin kuva">
     </p>
@@ -27,7 +30,8 @@
     <h4>Lisää uusi kuva</h4>
     <form action="/add_image" method="post" enctype="multipart/form-data">
     <p>
-      Kuva: <input type="file" name="image" accept=".png" required />
+      <label for="image">Kuva:</label>
+      <input id="image" type="file" name="image" accept=".png" required />
       <br />
       Valitse PNG-kuva, jonka koko on enintään 100 KiB.
     </p>

@@ -8,11 +8,11 @@
     <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
     <p>
       <label for="username">Tunnus:</label><br />
-      <input id="username" type="text" name="username" />
+      <input id="username" type="text" name="username" maxlength="30" required />
     </p>
     <p>
       <label for="password">Salasana:</label><br />
-      <input id="password" type="password" name="password" />
+      <input id="password" type="password" name="password" maxlength="100" required />
     </p>
     <input type="submit" value="Kirjaudu" />
   </form>

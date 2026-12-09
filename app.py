@@ -582,6 +582,12 @@ def create():
     if not username or not password1 or not password2:
         flash("VIRHE: kaikki kentät ovat pakollisia")
         return redirect(url_for("register"))
+    if len(username) > 30:
+        flash("VIRHE: tunnus voi olla enintään 30 merkkiä")
+        return redirect(url_for("register"))
+    if len(password1) > 100:
+        flash("VIRHE: salasana voi olla enintään 100 merkkiä")
+        return redirect(url_for("register"))
     if password1 != password2:
         flash("VIRHE: salasanat eivät ole samat")
         return redirect(url_for("register"))

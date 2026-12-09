@@ -153,7 +153,9 @@ def initialize_schema():
     ensure_reviews_schema()
     ensure_images_schema()
 
-def execute(sql, params=[]):
+def execute(sql, params=None):
+    if params is None:
+        params = []
     con = get_connection()
     try:
         result = con.execute(sql, params)
@@ -163,9 +165,11 @@ def execute(sql, params=[]):
         con.close()
 
 def last_insert_id():
-    return g.last_insert_id    
-    
-def query(sql, params=[]):
+    return g.last_insert_id
+
+def query(sql, params=None):
+    if params is None:
+        params = []
     con = get_connection()
     result = con.execute(sql, params).fetchall()
     con.close()
