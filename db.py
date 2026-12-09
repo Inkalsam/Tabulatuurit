@@ -1,13 +1,17 @@
+"""SQLite connection and database schema helpers."""
+
 import sqlite3
 from flask import g
 
 def get_connection():
+    """Open a SQLite connection with foreign keys and named rows."""
     con = sqlite3.connect("database.db")
     con.execute("PRAGMA foreign_keys = ON")
     con.row_factory = sqlite3.Row
     return con
 
 def ensure_songs_schema():
+    """Create or migrate the songs table to the current schema."""
     con = get_connection()
     try:
         con.execute("""
@@ -59,6 +63,7 @@ def ensure_songs_schema():
         con.close()
 
 def ensure_song_classes_schema():
+    """Create the table that stores song classifications."""
     con = get_connection()
     try:
         con.execute("""
@@ -74,6 +79,7 @@ def ensure_song_classes_schema():
         con.close()
 
 def ensure_comments_schema():
+    """Create the table that stores song comments."""
     con = get_connection()
     try:
         con.execute("""
@@ -89,6 +95,7 @@ def ensure_comments_schema():
         con.close()
 
 def ensure_reviews_schema():
+    """Create the table that stores song ratings."""
     con = get_connection()
     try:
         con.execute("""
@@ -105,6 +112,7 @@ def ensure_reviews_schema():
         con.close()
 
 def ensure_images_schema():
+    """Create or migrate the table that stores song images."""
     con = get_connection()
     try:
         con.execute("""
@@ -147,6 +155,7 @@ def ensure_images_schema():
         con.close()
 
 def initialize_schema():
+    """Initialize all application database tables."""
     ensure_songs_schema()
     ensure_song_classes_schema()
     ensure_comments_schema()
@@ -154,6 +163,7 @@ def initialize_schema():
     ensure_images_schema()
 
 def execute(sql, params=None):
+    """Execute and commit an SQL statement with parameters."""
     if params is None:
         params = []
     con = get_connection()
@@ -165,9 +175,11 @@ def execute(sql, params=None):
         con.close()
 
 def last_insert_id():
+    """Return the ID of the most recently inserted row in this request."""
     return g.last_insert_id
 
 def query(sql, params=None):
+    """Execute a parameterized SQL query and return all result rows."""
     if params is None:
         params = []
     con = get_connection()
