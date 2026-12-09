@@ -1,8 +1,11 @@
+"""Database operations for songs, comments, reviews, and images."""
+
 import logging
 import sqlite3
 import db
 
 def get_all_classes():
+    """Return all classification values grouped by classification title."""
     sql = "SELECT title, value FROM classes ORDER BY id"
     result = db.query(sql)
 
@@ -16,6 +19,7 @@ def get_all_classes():
 
 
 def add_song(title, artist, tabulatuuri, user_id, classes):
+    """Insert a song and its selected classifications."""
     if not title or not artist or not tabulatuuri:
         return "VIRHE: kaikki kentät ovat pakollisia", 400
     try:
@@ -30,18 +34,21 @@ def add_song(title, artist, tabulatuuri, user_id, classes):
             "INSERT INTO song_classes (song_id, title, value) "
             "VALUES (?, ?, ?)"
         )
-        for title, value in classes:
-            db.execute(sql, [song_id, title, value])
+        for class_title, value in classes:
+            db.execute(sql, [song_id, class_title, value])
     except sqlite3.Error:
         logging.getLogger(__name__).exception("Kappaleen luominen epäonnistui")
         return "VIRHE: kappaleen luominen epäonnistui", 500
+    return None
 
 
 def add_comment(song_id, user_id, content):
+    """Insert a comment for a song."""
     sql = "INSERT INTO comments (song_id, user_id, content) VALUES (?, ?, ?)"
     db.execute(sql, [song_id, user_id, content])
 
 def get_comments(song_id):
+    """Return a song's comments with their authors."""
     sql = """SELECT comments.content, users.id AS user_id, users.username
              FROM comments
              JOIN users ON comments.user_id = users.id
@@ -51,24 +58,29 @@ def get_comments(song_id):
     return result
 
 def get_images(song_id):
+    """Return the image IDs associated with a song."""
     sql = "SELECT id FROM images WHERE song_id = ?"
     return db.query(sql, [song_id])
 
 def add_image(song_id, image):
+    """Store an image for a song."""
     sql = "INSERT INTO images (song_id, image) VALUES (?, ?)"
     db.execute(sql, [song_id, image])
 
 def get_image(image_id):
+    """Return image data by ID, or None when it does not exist."""
     sql = "SELECT image FROM images WHERE id = ?"
     result = db.query(sql, [image_id])
     return result[0]["image"] if result else None
 
 def remove_image(song_id, image_id):
+    """Delete an image only when it belongs to the given song."""
     sql = "DELETE FROM images WHERE id = ? AND song_id = ?"
     db.execute(sql, [image_id, song_id])
 
 
 def get_review_data(song_id, user_id):
+    """Return the review count, average rating, and user's rating."""
     summary = db.query(
         "SELECT COUNT(*) AS count, AVG(rating) AS average "
         "FROM reviews WHERE song_id = ?",
@@ -83,6 +95,7 @@ def get_review_data(song_id, user_id):
     )
 
 def save_review(song_id, user_id, rating):
+    """Insert or update a user's rating for a song."""
     db.execute(
         """INSERT INTO reviews (song_id, user_id, rating)
            VALUES (?, ?, ?)
@@ -93,9 +106,11 @@ def save_review(song_id, user_id, rating):
 
 
 def get_song_count():
+    """Return the total number of songs."""
     return db.query("SELECT COUNT(*) AS count FROM songs")[0]["count"]
 
 def get_songs(limit=10, offset=0):
+    """Return one page of songs with their review statistics."""
     sql = """SELECT songs.id,
                     songs.title,
                     users.id AS user_id,
@@ -113,6 +128,7 @@ def get_songs(limit=10, offset=0):
     return db.query(sql, [limit, offset])
 
 def search_songs(query, genre=""):
+    """Search songs by title or artist and optionally filter by genre."""
     conditions = []
     params = []
     if query:
@@ -148,6 +164,7 @@ def search_songs(query, genre=""):
     return db.query(sql, params)
 
 def get_song(song_id):
+    """Return a song and its author, or None when it does not exist."""
     sql = """SELECT songs.id,
                     songs.title,
                     songs.artist,
@@ -161,6 +178,7 @@ def get_song(song_id):
     return result[0] if result else None
 
 def get_classes(song_id):
+    """Return the classification values assigned to a song."""
     result = db.query(
         "SELECT title, value FROM song_classes WHERE song_id = ?",
         [song_id],
@@ -168,6 +186,7 @@ def get_classes(song_id):
     return {row["title"]: row["value"] for row in result}
 
 def update_song(song_id, user_id, title, artist, tabulatuuri, classes):
+    """Update a song and replace its selected classifications."""
     if not title or not artist or not tabulatuuri:
         return "VIRHE: kaikki kentät ovat pakollisia", 400
     try:
@@ -181,15 +200,17 @@ def update_song(song_id, user_id, title, artist, tabulatuuri, classes):
             "INSERT INTO song_classes (song_id, title, value) "
             "VALUES (?, ?, ?)"
         )
-        for title, value in classes:
-            db.execute(sql, [song_id, title, value])
+        for class_title, value in classes:
+            db.execute(sql, [song_id, class_title, value])
     except sqlite3.Error:
         logging.getLogger(__name__).exception(
             "Kappaleen muokkaaminen epäonnistui"
         )
         return "VIRHE: kappaleen muokkaaminen epäonnistui", 500
+    return None
 
 def delete_song(song_id, user_id):
+    """Delete a song and all related records owned by the user."""
     try:
         db.execute(
             """DELETE FROM comments
@@ -226,3 +247,4 @@ def delete_song(song_id, user_id):
             "Kappaleen poistaminen epäonnistui"
         )
         return "VIRHE: kappaleen poistaminen epäonnistui", 500
+    return None
