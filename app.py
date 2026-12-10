@@ -22,7 +22,6 @@ import users
 
 app = Flask(__name__)
 app.config.from_object(config)
-db.initialize_schema()
 
 @app.errorhandler(403)
 def handle_forbidden(_error):
