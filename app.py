@@ -16,7 +16,6 @@ from flask import (
     url_for,
 )
 import config
-import db
 import songs as song_service
 import users
 
@@ -33,6 +32,18 @@ TAB_MEASURE_LENGTH = 19
 TAB_MEASURES_PER_ROW = 4
 TAB_MAX_LENGTH = 1000
 SONGS_PER_PAGE = 10
+TAB_TOO_LONG_ERROR = "VIRHE: tabulatuuri voi olla enintään 1000 merkkiä"
+
+
+def html_length(value):
+    """Return a string's length in the UTF-16 units used by HTML maxlength."""
+    return len(value.encode("utf-16-le")) // 2
+
+
+def normalize_newlines(value):
+    """Normalize textarea line endings to the single newline counted by HTML."""
+    return value.replace("\r\n", "\n").replace("\r", "\n")
+
 
 @app.before_request
 def ensure_csrf_token():
@@ -84,6 +95,7 @@ def initial_tabulature():
 
 def add_tab_measure(tabulature):
     """Append a measure and arrange measures four across."""
+    tabulature = normalize_newlines(tabulature)
     if not tabulature.strip():
         return initial_tabulature(), None
 
@@ -134,11 +146,8 @@ def add_tab_measure(tabulature):
             )
             extended_lines.append(f"{label}|{measure_text}|")
     extended = "\n".join(extended_lines)
-    if len(extended) > TAB_MAX_LENGTH:
-        return (
-            tabulature,
-            "Tabulatuuri on saavuttanut 1000 merkin enimmäispituuden.",
-        )
+    if html_length(extended) > TAB_MAX_LENGTH:
+        return tabulature, TAB_TOO_LONG_ERROR
     return extended, None
 
 @app.route("/find_song")
@@ -172,21 +181,24 @@ def render_songs_form(form_data=None):
 
 def validate_song_form(form_data):
     """Return a validation error for submitted song form data."""
-    title = form_data["title"].strip()
-    artist = form_data["artist"].strip()
-    tabulatuuri = form_data["tabulatuuri"].strip()
+    title_value = form_data["title"]
+    artist_value = form_data["artist"]
+    tabulatuuri_value = normalize_newlines(form_data["tabulatuuri"])
+    title = title_value.strip()
+    artist = artist_value.strip()
+    tabulatuuri = tabulatuuri_value.strip()
     if not title:
         return "VIRHE: kappaleen nimi puuttuu"
-    if len(title) > 50:
+    if html_length(title_value) > 50:
         return "VIRHE: kappaleen nimi on liian pitkä"
     if not artist:
         return "VIRHE: artistin nimi puuttuu"
-    if len(artist) > 50:
+    if html_length(artist_value) > 50:
         return "VIRHE: artistin nimi on liian pitkä"
     if not tabulatuuri:
         return "VIRHE: tabulatuuri puuttuu"
-    if len(tabulatuuri) > TAB_MAX_LENGTH:
-        return "VIRHE: tabulatuurin pituus on liian pitkä"
+    if html_length(tabulatuuri_value) > TAB_MAX_LENGTH:
+        return TAB_TOO_LONG_ERROR
     return None
 
 def get_selected_classes(entries):
@@ -237,13 +249,13 @@ def create_comment():
         flash("Kappaletta ei löytynyt")
         return redirect(url_for("index"))
 
-    submitted_content = request.form.get("content", "")
+    submitted_content = normalize_newlines(request.form.get("content", ""))
     content = submitted_content.strip()
     if not content:
         flash("VIRHE: kommentti puuttuu")
         flash(submitted_content, "comment_content")
         return redirect(url_for("song", song_id=song_id))
-    if len(content) > 500:
+    if html_length(submitted_content) > 500:
         flash("VIRHE: kommentin pituus on liian pitkä")
         flash(submitted_content, "comment_content")
         return redirect(url_for("song", song_id=song_id))
@@ -466,7 +478,9 @@ def edit_song(song_id):
 
         title = form_data["title"].strip()
         artist = form_data["artist"].strip()
-        tabulatuuri = form_data["tabulatuuri"].strip()
+        tabulatuuri = normalize_newlines(
+            form_data["tabulatuuri"]
+        ).strip()
         error = validate_song_form(form_data)
         if error:
             flash(error)
@@ -562,7 +576,7 @@ def create_item():
     }
     title = form_data["title"].strip()
     artist = form_data["artist"].strip()
-    tabulatuuri = form_data["tabulatuuri"].strip()
+    tabulatuuri = normalize_newlines(form_data["tabulatuuri"]).strip()
     error = validate_song_form(form_data)
     if error:
         flash(error)
@@ -589,16 +603,20 @@ def create():
     """Validate and create a user account."""
     check_csrf()
 
-    username = request.form.get("username", "").strip()
+    submitted_username = request.form.get("username", "")
+    username = submitted_username.strip()
     password1 = request.form.get("password1", "")
     password2 = request.form.get("password2", "")
     if not username or not password1 or not password2:
         flash("VIRHE: kaikki kentät ovat pakollisia")
         return redirect(url_for("register"))
-    if len(username) > 30:
+    if html_length(submitted_username) > 30:
         flash("VIRHE: tunnus voi olla enintään 30 merkkiä")
         return redirect(url_for("register"))
-    if len(password1) > 100:
+    if (
+        html_length(password1) > 100
+        or html_length(password2) > 100
+    ):
         flash("VIRHE: salasana voi olla enintään 100 merkkiä")
         return redirect(url_for("register"))
     if password1 != password2:
@@ -627,11 +645,18 @@ def login():
         return render_template("login.html")
     check_csrf()
 
-    username = request.form.get("username", "").strip()
+    submitted_username = request.form.get("username", "")
+    username = submitted_username.strip()
     password = request.form.get("password", "")
 
     if not username or not password:
         flash("VIRHE: Tunnus ja salasana ovat pakollisia")
+        return redirect(url_for("login"))
+    if html_length(submitted_username) > 30:
+        flash("VIRHE: tunnus voi olla enintään 30 merkkiä")
+        return redirect(url_for("login"))
+    if html_length(password) > 100:
+        flash("VIRHE: salasana voi olla enintään 100 merkkiä")
         return redirect(url_for("login"))
 
     user_id = users.check_login(username, password)
