@@ -41,8 +41,10 @@
     </header>
 
     <main class="site-content">
-  {% for message in get_flashed_messages() %}
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    {% if category == "message" %}
       <div class="info">{{ message }}</div>
+    {% endif %}
   {% endfor %}
 
   {% block content %}{% endblock %}
