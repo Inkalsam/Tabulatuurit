@@ -3,66 +3,79 @@
 {% block title %}{{ song.title }}{% endblock %}
 
 {% block content %}
-    <h1>{{ song.title }}</h1>
-    {% if session.get('user_id') and session.get('user_id') == song.user_id %}
-    <div>
-        <a href="{{ url_for('edit_song', song_id=song.id) }}">Muokkaa</a>
-        <a href="{{ url_for('delete_song', song_id=song.id) }}">Poista</a>
-        <a href="{{ url_for('edit_images', song_id=song.id) }}">Kuvat</a>
-    </div>
-    {% endif %}
-    {% for image in images %}
+  <h1>{{ song.title }}</h1>
+
+  {% if session.get('user_id') and session.get('user_id') == song.user_id %}
+    <p>
+      <a href="{{ url_for('edit_song', song_id=song.id) }}">Muokkaa</a>
+      <a href="{{ url_for('delete_song', song_id=song.id) }}">Poista</a>
+      <a href="{{ url_for('edit_images', song_id=song.id) }}">Kuvat</a>
+    </p>
+  {% endif %}
+
+  {% for image in images %}
     <img class="tabulature-image" src="{{ url_for('show_image', image_id=image.id) }}" alt="Tabulatuurissa oleva kuva">
-    {% endfor %}
+  {% endfor %}
+
+  <ul>
+    <li>Artisti: {{ song.artist }}</li>
+    <li>Tekijä: <a href="{{ url_for('show_user', user_id=song.user_id) }}">{{ song.username }}</a></li>
+  </ul>
+
+  <h3>Tabulatuuri:</h3>
+  <pre>{{ song.tab | show_lines }}</pre>
+
+  {% if classes %}
+    <h3>Luokat:</h3>
     <ul>
-        <li>Artisti: {{ song.artist }}</li>
-        <li>Tekijä: <a href="{{ url_for('show_user', user_id=song.user_id) }}">{{ song.username }}</a></li>
-    </ul>
-    <p>Tabulatuuri:</p>
-    <pre>{{ song.tab | show_lines }}</pre>
-    {% if classes %}
-    <p>Luokat:</p>
-    <ul>
-        {% for title, value in classes.items() %}
+      {% for title, value in classes.items() %}
         <li>{{ title }}: {{ value }}</li>
-        {% endfor %}
+      {% endfor %}
     </ul>
-    {% endif %}
-    <h3>Arviot</h3>
-    {% if review_count %}
+  {% endif %}
+
+  <h3>Arviot:</h3>
+  {% if review_count %}
     <p>Tabulatuurin tarkkuus: {{ "%.1f"|format(review_average) }} / 5 ({{ review_count }} arviota)</p>
-    {% else %}
+  {% else %}
     <p>Ei vielä arvioita.</p>
-    {% endif %}
-    {% if session.get('user_id') and session.get('user_id') != song.user_id %}
+  {% endif %}
+
+  {% if session.get('user_id') and session.get('user_id') != song.user_id %}
     <form action="{{ url_for('create_review', song_id=song.id) }}" method="post">
-        <label for="rating">Arvioi tarkkuus (1–5):</label>
-        <select name="rating" id="rating" required>
-            {% if not user_rating %}
-            <option value="" selected disabled>Valitse</option>
-            {% endif %}
-            {% for rating in range(1, 6) %}
-            <option value="{{ rating }}" {% if user_rating == rating %}selected{% endif %}>{{ rating }}</option>
-            {% endfor %}
-        </select>
-        <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-        <button type="submit">{% if user_rating %}Päivitä arvio{% else %}Lähetä arvio{% endif %}</button>
+      <label for="rating">Arvioi tarkkuus (1–5):</label>
+      <select name="rating" id="rating" required>
+        {% if not user_rating %}
+          <option value="" selected disabled>Valitse</option>
+        {% endif %}
+        {% for rating in range(1, 6) %}
+          <option value="{{ rating }}" {% if user_rating == rating %}selected{% endif %}>{{ rating }}</option>
+        {% endfor %}
+      </select>
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+      <button type="submit">{% if user_rating %}Päivitä arvio{% else %}Lähetä arvio{% endif %}</button>
     </form>
-    {% elif not session.get('user_id') %}
+  {% elif not session.get('user_id') %}
     <p><a href="{{ url_for('login') }}">Kirjaudu sisään</a> arvioidaksesi kappaleen tarkkuuden.</p>
-    {% endif %}
-    <ul>
+  {% endif %}
+
+  <h3>Kommentit:</h3>
+  <ul>
     {% for comment in comments %}
-    <li>{{ comment.content | show_lines }}, <a href="/user/{{ comment.user_id }}">{{ comment.username }}</a></li>
+      <li>
+        {{ comment.content | show_lines }},
+        <a href="{{ url_for('show_user', user_id=comment.user_id) }}">{{ comment.username }}</a>
+      </li>
     {% endfor %}
-    </ul>
-    <h3>Lisää kommentti</h3>
-    <form action="{{ url_for('create_comment') }}" method="post">
-        <input type="hidden" name="song_id" value="{{ song.id }}">
-        <label for="content">Kommentti:</label>
-        {% set comment_content = get_flashed_messages(category_filter=["comment_content"]) %}
-        <textarea name="content" id="content" maxlength="500" required>{{ comment_content[0] if comment_content else "" }}</textarea>
-        <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-        <button type="submit">Lähetä</button>
-    </form>
-    {% endblock %}
+  </ul>
+
+  <p>Lisää kommentti:</p>
+  <form action="{{ url_for('create_comment') }}" method="post">
+    <input type="hidden" name="song_id" value="{{ song.id }}">
+    <label for="content">Kommentti:</label>
+    {% set comment_content = get_flashed_messages(category_filter=["comment_content"]) %}
+    <textarea name="content" id="content" maxlength="500" required>{{ comment_content[0] if comment_content else "" }}</textarea>
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+    <button type="submit">Lähetä</button>
+  </form>
+{% endblock %}
