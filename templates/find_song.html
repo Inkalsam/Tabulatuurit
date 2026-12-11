@@ -30,7 +30,7 @@
 
     {% if query or genre %}
     <section class="search-results" aria-live="polite">
-      <h3>Tulokset</h3>
+      <h3>Tulokset ({{ result_count }})</h3>
       {% if results %}
       <ul class="songs-list">
         {% for song in results %}
@@ -49,6 +49,17 @@
       </ul>
       {% else %}
       <p class="search-empty">Ei tuloksia. Kokeile toista hakusanaa tai genreä.</p>
+      {% endif %}
+      {% if page_count > 1 %}
+      <nav aria-label="Hakutulosten sivunumerot">
+        Sivu {{ page }} / {{ page_count }} &nbsp;
+        {% if page > 1 %}
+        <a href="{{ url_for('find_song', query=query, genre=genre, page=page - 1) }}" rel="prev">Edellinen sivu</a>
+        {% endif %}
+        {% if page < page_count %}
+        <a href="{{ url_for('find_song', query=query, genre=genre, page=page + 1) }}" rel="next">Seuraava sivu</a>
+        {% endif %}
+      </nav>
       {% endif %}
     </section>
     {% endif %}

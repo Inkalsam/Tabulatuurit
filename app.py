@@ -32,7 +32,7 @@ TAB_MEASURE_LENGTH = 19
 TAB_MEASURES_PER_ROW = 4
 TAB_MAX_LENGTH = 1000
 SONGS_PER_PAGE = 10
-TAB_TOO_LONG_ERROR = "VIRHE: tabulatuuri voi olla enintään 1000 merkkiä"
+TAB_TOO_LONG_ERROR = "Tabulatuuri voi olla enintään 1000 merkkiä"
 
 
 def html_length(value):
@@ -158,13 +158,33 @@ def find_song():
     genres = song_service.get_all_classes().get("Genre", [])
     if genre and genre not in genres:
         abort(400)
-    results = song_service.search_songs(query, genre) if query or genre else []
+    if query or genre:
+        result_count = song_service.count_search_songs(query, genre)
+        page_count = max(
+            1, (result_count + SONGS_PER_PAGE - 1) // SONGS_PER_PAGE
+        )
+        page = request.args.get("page", 1, type=int) or 1
+        page = min(max(page, 1), page_count)
+        results = song_service.search_songs(
+            query,
+            genre,
+            page,
+            SONGS_PER_PAGE,
+        )
+    else:
+        result_count = 0
+        page = 1
+        page_count = 0
+        results = []
     return render_template(
         "find_song.html",
         query=query,
         genre=genre,
         genres=genres,
         results=results,
+        result_count=result_count,
+        page=page,
+        page_count=page_count,
     )
 
 def render_songs_form(form_data=None):
@@ -188,15 +208,15 @@ def validate_song_form(form_data):
     artist = artist_value.strip()
     tabulature = tabulature_value.strip()
     if not title:
-        return "VIRHE: kappaleen nimi puuttuu"
+        return "Kappaleen nimi puuttuu"
     if html_length(title_value) > 50:
-        return "VIRHE: kappaleen nimi on liian pitkä"
+        return "Kappaleen nimi on liian pitkä"
     if not artist:
-        return "VIRHE: artistin nimi puuttuu"
+        return "Artistin nimi puuttuu"
     if html_length(artist_value) > 50:
-        return "VIRHE: artistin nimi on liian pitkä"
+        return "Artistin nimi on liian pitkä"
     if not tabulature:
-        return "VIRHE: tabulatuuri puuttuu"
+        return "Tabulatuuri puuttuu"
     if html_length(tabulature_value) > TAB_MAX_LENGTH:
         return TAB_TOO_LONG_ERROR
     return None
@@ -239,10 +259,10 @@ def create_comment():
 
     song_id = request.form.get("song_id", "").strip()
     if not song_id:
-        flash("VIRHE: kappaleen ID puuttuu")
+        flash("Kappaleen ID puuttuu")
         return redirect(url_for("index"))
     if not song_id.isdigit():
-        flash("VIRHE: virheellinen kappaleen ID")
+        flash("Virheellinen kappaleen ID")
         return redirect(url_for("index"))
     song_id = int(song_id)
     if not song_service.get_song(song_id):
@@ -252,11 +272,11 @@ def create_comment():
     submitted_content = normalize_newlines(request.form.get("content", ""))
     content = submitted_content.strip()
     if not content:
-        flash("VIRHE: kommentti puuttuu")
+        flash("Kommentti puuttuu")
         flash(submitted_content, "comment_content")
         return redirect(url_for("song", song_id=song_id))
     if html_length(submitted_content) > 500:
-        flash("VIRHE: kommentin pituus on liian pitkä")
+        flash("Kommentin pituus on liian pitkä")
         flash(submitted_content, "comment_content")
         return redirect(url_for("song", song_id=song_id))
 
@@ -369,7 +389,7 @@ def add_image():
 
     song_id = request.form.get("song_id", "").strip()
     if not song_id.isdigit():
-        flash("VIRHE: virheellinen kappaleen ID")
+        flash("Virheellinen kappaleen ID")
         return redirect(url_for("index"))
     song_id = int(song_id)
     song_details = song_service.get_song(song_id)
@@ -380,18 +400,18 @@ def add_image():
 
     image_file = request.files.get("image")
     if not image_file or not image_file.filename:
-        flash("VIRHE: kuva puuttuu")
+        flash("Kuva puuttuu")
         return redirect(url_for("edit_images", song_id=song_id))
     if not image_file.filename.lower().endswith(".png"):
-        flash("VIRHE: väärä tiedostomuoto")
+        flash("Väärä tiedostomuoto")
         return redirect(url_for("edit_images", song_id=song_id))
 
     image = image_file.stream.read(100 * 1024 + 1)
     if len(image) > 100 * 1024:
-        flash("VIRHE: liian suuri kuva")
+        flash("Liian suuri kuva")
         return redirect(url_for("edit_images", song_id=song_id))
     if not image.startswith(b"\x89PNG\r\n\x1a\n"):
-        flash("VIRHE: tiedosto ei ole PNG-kuva")
+        flash("Tiedosto ei ole PNG-kuva")
         return redirect(url_for("edit_images", song_id=song_id))
 
     song_service.add_image(song_id, image)
@@ -407,7 +427,7 @@ def remove_images():
 
     song_id = request.form.get("song_id", "").strip()
     if not song_id.isdigit():
-        flash("VIRHE: virheellinen kappaleen ID")
+        flash("Virheellinen kappaleen ID")
         return redirect(url_for("index"))
     song_id = int(song_id)
     song_details = song_service.get_song(song_id)
@@ -443,11 +463,11 @@ def create_review(song_id):
 
     rating_value = request.form.get("rating", "")
     if not rating_value.isdigit():
-        flash("VIRHE: arvosanan tulee olla kokonaisluku väliltä 1–5")
+        flash("Arvosanan tulee olla kokonaisluku väliltä 1–5")
         return redirect(url_for("song", song_id=song_id))
     rating = int(rating_value)
     if rating < 1 or rating > 5:
-        flash("VIRHE: arvosanan tulee olla kokonaisluku väliltä 1–5")
+        flash("Arvosanan tulee olla kokonaisluku väliltä 1–5")
         return redirect(url_for("song", song_id=song_id))
 
     song_service.save_review(song_id, session["user_id"], rating)
@@ -499,7 +519,9 @@ def edit_song(song_id):
             song_id, session["user_id"], title, artist, tabulature, classes
         )
         if result is not None:
-            return result
+            flash(result[0])
+            flash(form_data, f"edit_song_form_{song_id}")
+            return redirect(url_for("edit_song", song_id=song_id))
         return redirect(url_for("song", song_id=song_id))
 
     song_classes = song_service.get_classes(song_id)
@@ -553,7 +575,8 @@ def delete_song(song_id):
 
     result = song_service.delete_song(song_id, session["user_id"])
     if result is not None:
-        return result
+        flash(result[0])
+        return redirect(url_for("delete_song", song_id=song_id))
     return redirect(url_for("index"))
 
 @app.route("/songs/create", methods=["POST"])
@@ -598,7 +621,9 @@ def create_item():
         title, artist, tabulature, user_id, classes
     )
     if result is not None:
-        return result
+        flash(result[0])
+        flash(form_data, "song_form")
+        return redirect(url_for("songs"))
 
     return redirect(url_for("index"))
 
@@ -617,25 +642,28 @@ def create():
     password1 = request.form.get("password1", "")
     password2 = request.form.get("password2", "")
     if not username or not password1 or not password2:
-        flash("VIRHE: kaikki kentät ovat pakollisia")
+        flash("Kaikki kentät ovat pakollisia")
+        return redirect(url_for("register"))
+    if html_length(password1) < 8:
+        flash("Salasanan tulee olla vähintään 8 merkkiä")
         return redirect(url_for("register"))
     if html_length(submitted_username) > 30:
-        flash("VIRHE: tunnus voi olla enintään 30 merkkiä")
+        flash("Tunnus voi olla enintään 30 merkkiä")
         return redirect(url_for("register"))
     if (
         html_length(password1) > 100
         or html_length(password2) > 100
     ):
-        flash("VIRHE: salasana voi olla enintään 100 merkkiä")
+        flash("Salasana voi olla enintään 100 merkkiä")
         return redirect(url_for("register"))
     if password1 != password2:
-        flash("VIRHE: salasanat eivät ole samat")
+        flash("Salasanat eivät ole samat")
         return redirect(url_for("register"))
 
     try:
         users.create_user(username, password1)
     except sqlite3.IntegrityError:
-        flash("VIRHE: tunnus on jo varattu")
+        flash("Tunnus on jo varattu")
         return redirect(url_for("register"))
 
     flash("Tunnus luotu")
@@ -659,20 +687,21 @@ def login():
     password = request.form.get("password", "")
 
     if not username or not password:
-        flash("VIRHE: Tunnus ja salasana ovat pakollisia")
+        flash("Tunnus ja salasana ovat pakollisia")
         return redirect(url_for("login"))
     if html_length(submitted_username) > 30:
-        flash("VIRHE: tunnus voi olla enintään 30 merkkiä")
+        flash("Tunnus voi olla enintään 30 merkkiä")
         return redirect(url_for("login"))
     if html_length(password) > 100:
-        flash("VIRHE: salasana voi olla enintään 100 merkkiä")
+        flash("Salasana voi olla enintään 100 merkkiä")
         return redirect(url_for("login"))
 
     user_id = users.check_login(username, password)
     if not user_id:
-        flash("Virhe: Väärä tunnus tai salasana")
+        flash("Väärä tunnus tai salasana")
         return redirect(url_for("login"))
 
+    session.clear()
     session["user_id"] = user_id
     session["username"] = username
     session["csrf_token"] = secrets.token_hex(16)
@@ -687,4 +716,4 @@ def logout():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()

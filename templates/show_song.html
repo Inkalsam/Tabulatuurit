@@ -43,7 +43,7 @@
 
   {% if session.get('user_id') and session.get('user_id') != song.user_id %}
     <form action="{{ url_for('create_review', song_id=song.id) }}" method="post">
-      <label for="rating">Arvioi tarkkuus (1–5):</label>
+      <label for="rating">Arvioi tarkkuus (1 = epätarkka, 5 = tarkka):</label>
       <select name="rating" id="rating" required>
         {% if not user_rating %}
           <option value="" selected disabled>Valitse</option>

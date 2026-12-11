@@ -10,7 +10,7 @@
         Kappaleessa on {{ images|length }} kuvaa.
     </p>
 
-    <form action="{{ url_for('remove_images') }}" method="post">
+    <form action="{{ url_for('remove_images', song_id=song.id) }}" method="post">
     {% for image in images %}
     <p>
         <input id="image-{{ image.id }}" type="checkbox" name="image_id" value="{{ image.id }}">
@@ -20,7 +20,6 @@
         <img class="tabulature-image" src="{{ url_for('show_image', image_id=image.id) }}" alt="Tabulatuurin kuva">
     </p>
     {% endfor %}
-     <input type = "hidden" name = "song_id" value="{{ song.id }}">
      <p>
       <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
       <input type="submit" value="Poista valitut" />
@@ -28,14 +27,13 @@
     </form>
 
     <h4>Lisää uusi kuva</h4>
-    <form action="/add_image" method="post" enctype="multipart/form-data">
+    <form action="{{ url_for('add_image', song_id=song.id) }}" method="post" enctype="multipart/form-data">
     <p>
       <label for="image">Kuva:</label>
       <input id="image" type="file" name="image" accept=".png" required />
       <br />
       Valitse PNG-kuva, jonka koko on enintään 100 KiB.
     </p>
-    <input type = "hidden" name = "song_id" value="{{ song.id }}">
      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
     <input type="submit" value="Lähetä" />
   </form>
