@@ -1,13 +1,15 @@
 """Database helpers for opening connections and running SQL queries."""
 
 import sqlite3
+from pathlib import Path
 
 from flask import g
 
 
 def get_connection():
     """Open a database connection with foreign keys and named rows."""
-    con = sqlite3.connect("database.db")
+    database_path = Path(__file__).resolve().with_name("database.db")
+    con = sqlite3.connect(database_path)
     con.execute("PRAGMA foreign_keys = ON")
     con.row_factory = sqlite3.Row
     return con
