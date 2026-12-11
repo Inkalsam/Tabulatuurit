@@ -15,8 +15,8 @@
         <input id="artist" type="text" name="artist" maxlength="50" value="{{ form_artist }}" required />
       </div>
       <div class="song-create-field">
-        <label for="tabulatuuri">Tabulatuuri:</label>
-        <textarea id="tabulatuuri" class="tabulature-editor" rows="12" name="tabulatuuri" maxlength="1000" required>{{ form_tabulatuuri }}</textarea>
+        <label for="tabulature">Tabulatuuri:</label>
+        <textarea id="tabulature" class="tabulature-editor" rows="12" name="tabulature" maxlength="1000" required>{{ form_tabulature }}</textarea>
         <button class="song-create-add-measure" type="submit" name="action" value="add_measure" formnovalidate>Lisää tahti</button>
       </div>
       {% for class in classes %}
