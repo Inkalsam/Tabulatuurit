@@ -45,3 +45,5 @@ CREATE TABLE images (
     song_id INTEGER REFERENCES songs(id),
     image BLOB
 );
+
+CREATE INDEX idx_comments_song_id ON comments(song_id);
