@@ -20,7 +20,7 @@ import songs as song_service
 import users
 
 app = Flask(__name__)
-app.config.from_object(config)
+app.secret_key = config.secret_key
 
 @app.errorhandler(403)
 def handle_forbidden(_error):
@@ -175,7 +175,7 @@ def render_songs_form(form_data=None):
         classes=song_service.get_all_classes(),
         title=form_data.get("title", ""),
         artist=form_data.get("artist", ""),
-        tabulatuuri=form_data.get("tabulatuuri", initial_tabulature()),
+        tabulature=form_data.get("tabulature", initial_tabulature()),
         selected_classes=form_data.get("selected_classes", []),
     )
 
@@ -183,10 +183,10 @@ def validate_song_form(form_data):
     """Return a validation error for submitted song form data."""
     title_value = form_data["title"]
     artist_value = form_data["artist"]
-    tabulatuuri_value = normalize_newlines(form_data["tabulatuuri"])
+    tabulature_value = normalize_newlines(form_data["tabulature"])
     title = title_value.strip()
     artist = artist_value.strip()
-    tabulatuuri = tabulatuuri_value.strip()
+    tabulature = tabulature_value.strip()
     if not title:
         return "VIRHE: kappaleen nimi puuttuu"
     if html_length(title_value) > 50:
@@ -195,9 +195,9 @@ def validate_song_form(form_data):
         return "VIRHE: artistin nimi puuttuu"
     if html_length(artist_value) > 50:
         return "VIRHE: artistin nimi on liian pitkä"
-    if not tabulatuuri:
+    if not tabulature:
         return "VIRHE: tabulatuuri puuttuu"
-    if html_length(tabulatuuri_value) > TAB_MAX_LENGTH:
+    if html_length(tabulature_value) > TAB_MAX_LENGTH:
         return TAB_TOO_LONG_ERROR
     return None
 
@@ -466,20 +466,20 @@ def edit_song(song_id):
         form_data = {
             "title": request.form.get("title", ""),
             "artist": request.form.get("artist", ""),
-            "tabulatuuri": request.form.get("tabulatuuri", ""),
+            "tabulature": request.form.get("tabulature", ""),
             "selected_classes": request.form.getlist("classes"),
         }
         if request.form.get("action") == "add_measure":
-            tabulatuuri, error = add_tab_measure(form_data["tabulatuuri"])
+            tabulature, error = add_tab_measure(form_data["tabulature"])
             if error:
                 flash(error)
-            form_data["tabulatuuri"] = tabulatuuri
+            form_data["tabulature"] = tabulature
             return render_edit_song_form(song_to_edit, form_data)
 
         title = form_data["title"].strip()
         artist = form_data["artist"].strip()
-        tabulatuuri = normalize_newlines(
-            form_data["tabulatuuri"]
+        tabulature = normalize_newlines(
+            form_data["tabulature"]
         ).strip()
         error = validate_song_form(form_data)
         if error:
@@ -489,7 +489,7 @@ def edit_song(song_id):
 
         classes = get_selected_classes(request.form.getlist("classes"))
         result = song_service.update_song(
-            song_id, session["user_id"], title, artist, tabulatuuri, classes
+            song_id, session["user_id"], title, artist, tabulature, classes
         )
         if result is not None:
             return result
@@ -505,7 +505,7 @@ def edit_song(song_id):
         else {
             "title": song_to_edit["title"],
             "artist": song_to_edit["artist"],
-            "tabulatuuri": song_to_edit["tab"],
+            "tabulature": song_to_edit["tab"],
             "selected_classes": [
                 f"{class_name}:{value}"
                 for class_name, value in song_classes.items()
@@ -522,7 +522,7 @@ def render_edit_song_form(song_details, form_data):
         classes=song_service.get_all_classes(),
         form_title=form_data["title"],
         form_artist=form_data["artist"],
-        form_tabulatuuri=form_data["tabulatuuri"],
+        form_tabulature=form_data["tabulature"],
         selected_classes=form_data["selected_classes"],
     )
 
@@ -556,27 +556,27 @@ def create_item():
     check_csrf()
 
     if request.form.get("action") == "add_measure":
-        tabulatuuri, error = add_tab_measure(
-            request.form.get("tabulatuuri", "")
+        tabulature, error = add_tab_measure(
+            request.form.get("tabulature", "")
         )
         if error:
             flash(error)
         return render_songs_form({
             "title": request.form.get("title", ""),
             "artist": request.form.get("artist", ""),
-            "tabulatuuri": tabulatuuri,
+            "tabulature": tabulature,
             "selected_classes": request.form.getlist("classes"),
         })
 
     form_data = {
         "title": request.form.get("title", ""),
         "artist": request.form.get("artist", ""),
-        "tabulatuuri": request.form.get("tabulatuuri", ""),
+        "tabulature": request.form.get("tabulature", ""),
         "selected_classes": request.form.getlist("classes"),
     }
     title = form_data["title"].strip()
     artist = form_data["artist"].strip()
-    tabulatuuri = normalize_newlines(form_data["tabulatuuri"]).strip()
+    tabulature = normalize_newlines(form_data["tabulature"]).strip()
     error = validate_song_form(form_data)
     if error:
         flash(error)
@@ -586,7 +586,7 @@ def create_item():
 
     classes = get_selected_classes(request.form.getlist("classes"))
     result = song_service.add_song(
-        title, artist, tabulatuuri, user_id, classes
+        title, artist, tabulature, user_id, classes
     )
     if result is not None:
         return result
