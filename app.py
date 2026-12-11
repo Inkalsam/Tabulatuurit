@@ -232,10 +232,10 @@ def songs():
 @app.route("/create_comment", methods=["POST"])
 def create_comment():
     """Validate and save a comment submitted for a song."""
+    check_csrf()
     login_redirect = require_user_logged_in()
     if login_redirect:
         return login_redirect
-    check_csrf()
 
     song_id = request.form.get("song_id", "").strip()
     if not song_id:
@@ -341,6 +341,7 @@ def show_image(image_id):
 
     response = make_response(bytes(image))
     response.headers.set("Content-Type", "image/png")
+    response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
 @app.route("/images/<int:song_id>")
@@ -361,10 +362,10 @@ def edit_images(song_id):
 @app.route("/add_image", methods=["POST"])
 def add_image():
     """Validate and save a PNG image for a song."""
+    check_csrf()
     login_redirect = require_user_logged_in()
     if login_redirect:
         return login_redirect
-    check_csrf()
 
     song_id = request.form.get("song_id", "").strip()
     if not song_id.isdigit():
@@ -399,10 +400,10 @@ def add_image():
 @app.route("/remove_image", methods=["POST"])
 def remove_images():
     """Remove selected images from a song owned by the user."""
+    check_csrf()
     login_redirect = require_user_logged_in()
     if login_redirect:
         return login_redirect
-    check_csrf()
 
     song_id = request.form.get("song_id", "").strip()
     if not song_id.isdigit():
@@ -415,7 +416,11 @@ def remove_images():
     if song_details["user_id"] != session["user_id"]:
         abort(403)
 
-    for image_id in request.form.getlist("image_id"):
+    image_values = request.form.getlist("image_id")
+    if any(not image_id.isdecimal() for image_id in image_values):
+        abort(400)
+    image_ids = [int(image_id) for image_id in image_values]
+    for image_id in image_ids:
         song_service.remove_image(song_id, image_id)
 
     return redirect(url_for("edit_images", song_id=song_id))
@@ -424,10 +429,10 @@ def remove_images():
 @app.route("/songs/<int:song_id>/review", methods=["POST"])
 def create_review(song_id):
     """Validate and save a review for a song."""
+    check_csrf()
     login_redirect = require_user_logged_in()
     if login_redirect:
         return login_redirect
-    check_csrf()
 
     song_details = song_service.get_song(song_id)
     if not song_details:
@@ -451,18 +456,20 @@ def create_review(song_id):
 @app.route("/songs/<int:song_id>/edit", methods=["GET", "POST"])
 def edit_song(song_id):
     """Edit a song when the logged-in user owns it."""
+    login_redirect = require_user_logged_in()
+    if login_redirect:
+        return login_redirect
+    if request.method == "POST":
+        check_csrf()
+
     song_details = song_service.get_song(song_id)
     if not song_details:
         return "Kappaletta ei löytynyt", 404
     song_to_edit = song_details
-    if (
-        not session.get("user_id")
-        or session["user_id"] != song_to_edit["user_id"]
-    ):
+    if session["user_id"] != song_to_edit["user_id"]:
         abort(403)
 
     if request.method == "POST":
-        check_csrf()
         form_data = {
             "title": request.form.get("title", ""),
             "artist": request.form.get("artist", ""),
@@ -529,19 +536,21 @@ def render_edit_song_form(song_details, form_data):
 @app.route("/songs/<int:song_id>/delete", methods=["GET", "POST"])
 def delete_song(song_id):
     """Display or process the song deletion form for the owner."""
+    login_redirect = require_user_logged_in()
+    if login_redirect:
+        return login_redirect
+    if request.method == "POST":
+        check_csrf()
+
     song_details = song_service.get_song(song_id)
     if not song_details:
         return "Kappaletta ei löytynyt", 404
-    if (
-        not session.get("user_id")
-        or session["user_id"] != song_details["user_id"]
-    ):
+    if session["user_id"] != song_details["user_id"]:
         abort(403)
 
     if request.method == "GET":
         return render_template("remove_song.html", song=song_details)
 
-    check_csrf()
     result = song_service.delete_song(song_id, session["user_id"])
     if result is not None:
         return result
@@ -550,10 +559,10 @@ def delete_song(song_id):
 @app.route("/songs/create", methods=["POST"])
 def create_item():
     """Create a song or add a measure to the submitted tabulature."""
+    check_csrf()
     login_redirect = require_user_logged_in()
     if login_redirect:
         return login_redirect
-    check_csrf()
 
     if request.form.get("action") == "add_measure":
         tabulature, error = add_tab_measure(
