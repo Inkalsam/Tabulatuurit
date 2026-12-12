@@ -27,6 +27,16 @@ def execute(sql, params=None):
     finally:
         con.close()
 
+def execute_many(statements):
+    """Run several (sql, params) statements in one transaction."""
+    con = get_connection()
+    try:
+        with con:
+            for sql, params in statements:
+                con.execute(sql, params)
+    finally:
+        con.close()
+
 
 def last_insert_id():
     """Return the row ID created by the latest INSERT."""
