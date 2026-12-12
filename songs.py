@@ -18,16 +18,16 @@ def get_all_classes():
 
 
 
-def add_song(title, artist, tabulatuuri, user_id, classes):
+def add_song(title, artist, tabulature, user_id, classes):
     """Insert a song and its selected classifications."""
-    if not title or not artist or not tabulatuuri:
-        return "VIRHE: kaikki kentät ovat pakollisia", 400
+    if not title or not artist or not tabulature:
+        return "Kaikki kentät ovat pakollisia", 400
     try:
         sql = (
             "INSERT INTO songs (title, artist, tab, user_id) "
             "VALUES (?, ?, ?, ?)"
         )
-        db.execute(sql, [title, artist, tabulatuuri, user_id])
+        db.execute(sql, [title, artist, tabulature, user_id])
         song_id = db.last_insert_id()
 
         sql = (
@@ -37,8 +37,8 @@ def add_song(title, artist, tabulatuuri, user_id, classes):
         for class_title, value in classes:
             db.execute(sql, [song_id, class_title, value])
     except sqlite3.Error:
-        logging.getLogger(__name__).exception("Kappaleen luominen epäonnistui")
-        return "VIRHE: kappaleen luominen epäonnistui", 500
+        logging.getLogger(__name__).exception("Creating song failed")
+        return "Kappaleen luominen epäonnistui", 500
     return None
 
 
@@ -127,8 +127,8 @@ def get_songs(limit=10, offset=0):
              LIMIT ? OFFSET ?"""
     return db.query(sql, [limit, offset])
 
-def search_songs(query, genre=""):
-    """Search songs by title or artist and optionally filter by genre."""
+def search_conditions(query, genre):
+    """Build the WHERE conditions and parameters for song searches."""
     conditions = []
     params = []
     if query:
@@ -145,7 +145,12 @@ def search_songs(query, genre=""):
                )"""
         )
         params.append(genre)
+    return conditions, params
 
+
+def search_songs(query, genre, page, page_size):
+    """Return one page of songs matching the search criteria."""
+    conditions, params = search_conditions(query, genre)
     sql = """SELECT songs.id,
                     songs.title,
                     songs.artist,
@@ -157,11 +162,22 @@ def search_songs(query, genre=""):
                      WHERE reviews.song_id = songs.id) AS review_average
              FROM songs
              LEFT JOIN users ON songs.user_id = users.id
-             WHERE """
-    where_clause = " AND ".join(conditions) if conditions else "1=1"
-    sql += where_clause
-    sql += " ORDER BY songs.id DESC"
+             """
+    if conditions:
+        sql += " WHERE " + " AND ".join(conditions)
+    sql += " ORDER BY songs.id DESC LIMIT ? OFFSET ?"
+    params.extend([page_size, (page - 1) * page_size])
     return db.query(sql, params)
+
+
+def count_search_songs(query, genre=""):
+    """Return the number of songs matching the search criteria."""
+    conditions, params = search_conditions(query, genre)
+    sql = "SELECT COUNT(*) AS count FROM songs"
+    if conditions:
+        sql += " WHERE " + " AND ".join(conditions)
+    result = db.query(sql, params)
+    return result[0]["count"]
 
 def get_song(song_id):
     """Return a song and its author, or None when it does not exist."""
@@ -185,16 +201,16 @@ def get_classes(song_id):
     )
     return {row["title"]: row["value"] for row in result}
 
-def update_song(song_id, user_id, title, artist, tabulatuuri, classes):
+def update_song(song_id, user_id, title, artist, tabulature, classes):
     """Update a song and replace its selected classifications."""
-    if not title or not artist or not tabulatuuri:
-        return "VIRHE: kaikki kentät ovat pakollisia", 400
+    if not title or not artist or not tabulature:
+        return "Kaikki kentät ovat pakollisia", 400
     try:
         sql = (
             "UPDATE songs SET title = ?, artist = ?, tab = ? "
             "WHERE id = ? AND user_id = ?"
         )
-        db.execute(sql, [title, artist, tabulatuuri, song_id, user_id])
+        db.execute(sql, [title, artist, tabulature, song_id, user_id])
         db.execute("DELETE FROM song_classes WHERE song_id = ?", [song_id])
         sql = (
             "INSERT INTO song_classes (song_id, title, value) "
@@ -204,9 +220,9 @@ def update_song(song_id, user_id, title, artist, tabulatuuri, classes):
             db.execute(sql, [song_id, class_title, value])
     except sqlite3.Error:
         logging.getLogger(__name__).exception(
-            "Kappaleen muokkaaminen epäonnistui"
+            "Updating song failed"
         )
-        return "VIRHE: kappaleen muokkaaminen epäonnistui", 500
+        return "Kappaleen muokkaaminen epäonnistui", 500
     return None
 
 def delete_song(song_id, user_id):
@@ -244,7 +260,7 @@ def delete_song(song_id, user_id):
         db.execute(sql, [song_id, user_id])
     except sqlite3.Error:
         logging.getLogger(__name__).exception(
-            "Kappaleen poistaminen epäonnistui"
+            "Deleting song failed"
         )
-        return "VIRHE: kappaleen poistaminen epäonnistui", 500
+        return "Kappaleen poistaminen epäonnistui", 500
     return None
