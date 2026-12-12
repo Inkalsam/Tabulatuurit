@@ -1,5 +1,3 @@
 """Application configuration for the Tabulatuurit Flask app."""
 
-import os
-
-SECRET_KEY = os.environ.get("SECRET_KEY", "dev-change-this-key")
+secret_key = "c3ee1e0d2c6b239b22be67171ac21189"
