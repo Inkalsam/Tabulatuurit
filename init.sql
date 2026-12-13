@@ -5,6 +5,6 @@ INSERT INTO classes (title, value) VALUES ('Genre', 'Metal');
 INSERT INTO classes (title, value) VALUES ('Genre', 'Jazz');
 INSERT INTO classes (title, value) VALUES ('Genre', 'Pop');
 
-INSERT INTO classes (title, value) VALUES ('Difficulty', 'Beginner');
-INSERT INTO classes (title, value) VALUES ('Difficulty', 'Intermediate');
-INSERT INTO classes (title, value) VALUES ('Difficulty', 'Advanced');
+INSERT INTO classes (title, value) VALUES ('Vaikeustaso', 'Aloittelija');
+INSERT INTO classes (title, value) VALUES ('Vaikeustaso', 'Keskiverto');
+INSERT INTO classes (title, value) VALUES ('Vaikeustaso', 'Kokenut');
