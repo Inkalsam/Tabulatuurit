@@ -27,17 +27,28 @@ def handle_forbidden(_error):
     """Return the standard response for forbidden requests."""
     return "Ei käyttöoikeutta", 403
 
+@app.errorhandler(OverflowError)
+def handle_too_large_number(_error):
+    """Treat IDs too large for SQLite as missing resources."""
+    return "Sivua ei löytynyt", 404
+
 TAB_STRINGS = ("e", "B", "G", "D", "A", "E")
 TAB_MEASURE_LENGTH = 19
 TAB_MEASURES_PER_ROW = 4
 TAB_MAX_LENGTH = 1000
 SONGS_PER_PAGE = 10
+SQLITE_INTEGER_MAX = (1 << 63) - 1
 TAB_TOO_LONG_ERROR = "Tabulatuuri voi olla enintään 1000 merkkiä"
 
 
 def html_length(value):
     """Return a string's length in the UTF-16 units used by HTML maxlength."""
     return len(value.encode("utf-16-le")) // 2
+
+
+def is_valid_number(value):
+    """Check that a string is a number small enough for SQLite."""
+    return value.isdecimal() and len(value) <= 18
 
 
 def normalize_newlines(value):
@@ -77,7 +88,9 @@ def check_csrf():
     if (
         not form_token
         or not session_token
-        or not secrets.compare_digest(form_token, session_token)
+        or not secrets.compare_digest(
+            form_token.encode(), session_token.encode()
+        )
     ):
         abort(403)
 
@@ -155,6 +168,8 @@ def find_song():
     """Render song search results for a query and optional genre."""
     query = request.args.get("query", "").strip()
     genre = request.args.get("genre", "").strip()
+    if len(query) > 50:
+        abort(400)
     genres = song_service.get_all_classes().get("Genre", [])
     if genre and genre not in genres:
         abort(400)
@@ -237,6 +252,8 @@ def get_selected_classes(entries):
             or value not in all_classes[title_name]
         ):
             abort(403)
+        if title_name in [name for name, _ in selected]:
+            abort(403)
         selected.append((title_name, value))
     return selected
 
@@ -261,7 +278,7 @@ def create_comment():
     if not song_id:
         flash("Kappaleen ID puuttuu")
         return redirect(url_for("index"))
-    if not song_id.isdigit():
+    if not is_valid_number(song_id):
         flash("Virheellinen kappaleen ID")
         return redirect(url_for("index"))
     song_id = int(song_id)
@@ -286,7 +303,7 @@ def create_comment():
 
 
 
-@app.route("/user/<int:user_id>")
+@app.route(f"/user/<int(max={SQLITE_INTEGER_MAX}):user_id>")
 def show_user(user_id):
     """Display a user's songs, reviews, and profile statistics."""
     profile_user = users.get_user(user_id)
@@ -329,7 +346,7 @@ def show_user(user_id):
         is_own_profile=session.get("user_id") == profile_user["id"],
     )
 
-@app.route("/songs/<int:song_id>")
+@app.route(f"/songs/<int(max={SQLITE_INTEGER_MAX}):song_id>")
 def song(song_id):
     """Display a song with its tabulature, reviews, and comments."""
     song_details = song_service.get_song(song_id)
@@ -352,7 +369,7 @@ def song(song_id):
         images=images,
     )
 
-@app.route("/image/<int:image_id>")
+@app.route(f"/image/<int(max={SQLITE_INTEGER_MAX}):image_id>")
 def show_image(image_id):
     """Return a stored song image as a PNG response."""
     image = song_service.get_image(image_id)
@@ -364,7 +381,7 @@ def show_image(image_id):
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
-@app.route("/images/<int:song_id>")
+@app.route(f"/images/<int(max={SQLITE_INTEGER_MAX}):song_id>")
 def edit_images(song_id):
     """Display image management controls to the song owner."""
     login_redirect = require_user_logged_in()
@@ -388,7 +405,7 @@ def add_image():
         return login_redirect
 
     song_id = request.form.get("song_id", "").strip()
-    if not song_id.isdigit():
+    if not is_valid_number(song_id):
         flash("Virheellinen kappaleen ID")
         return redirect(url_for("index"))
     song_id = int(song_id)
@@ -426,7 +443,7 @@ def remove_image():
         return login_redirect
 
     song_id = request.form.get("song_id", "").strip()
-    if not song_id.isdigit():
+    if not is_valid_number(song_id):
         flash("Virheellinen kappaleen ID")
         return redirect(url_for("index"))
     song_id = int(song_id)
@@ -437,7 +454,7 @@ def remove_image():
         abort(403)
 
     image_values = request.form.getlist("image_id")
-    if any(not image_id.isdecimal() for image_id in image_values):
+    if any(not is_valid_number(image_id) for image_id in image_values):
         abort(400)
     image_ids = [int(image_id) for image_id in image_values]
     for image_id in image_ids:
@@ -446,7 +463,10 @@ def remove_image():
     return redirect(url_for("edit_images", song_id=song_id))
 
 
-@app.route("/songs/<int:song_id>/review", methods=["POST"])
+@app.route(
+    f"/songs/<int(max={SQLITE_INTEGER_MAX}):song_id>/review",
+    methods=["POST"],
+)
 def create_review(song_id):
     """Validate and save a review for a song."""
     check_csrf()
@@ -462,7 +482,7 @@ def create_review(song_id):
         return redirect(url_for("song", song_id=song_id))
 
     rating_value = request.form.get("rating", "")
-    if not rating_value.isdigit():
+    if not is_valid_number(rating_value):
         flash("Arvosanan tulee olla kokonaisluku väliltä 1–5")
         return redirect(url_for("song", song_id=song_id))
     rating = int(rating_value)
@@ -473,7 +493,10 @@ def create_review(song_id):
     song_service.save_review(song_id, session["user_id"], rating)
     return redirect(url_for("song", song_id=song_id))
 
-@app.route("/songs/<int:song_id>/edit", methods=["GET", "POST"])
+@app.route(
+    f"/songs/<int(max={SQLITE_INTEGER_MAX}):song_id>/edit",
+    methods=["GET", "POST"],
+)
 def edit_song(song_id):
     """Edit a song when the logged-in user owns it."""
     login_redirect = require_user_logged_in()
@@ -550,7 +573,10 @@ def render_edit_song_form(song_details, form_data):
         selected_classes=form_data["selected_classes"],
     )
 
-@app.route("/songs/<int:song_id>/delete", methods=["GET", "POST"])
+@app.route(
+    f"/songs/<int(max={SQLITE_INTEGER_MAX}):song_id>/delete",
+    methods=["GET", "POST"],
+)
 def delete_song(song_id):
     """Display or process the song deletion form for the owner."""
     login_redirect = require_user_logged_in()
