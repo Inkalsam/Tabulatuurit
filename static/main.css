@@ -83,6 +83,12 @@ textarea {
   margin: 0;
 }
 
+form[action="/login"] input,
+form[action="/create"] input {
+  border: 1px solid #aebfc4;
+  border-radius: 0.5rem;
+}
+
 .site-content {
   padding: 1rem 2rem 2rem;
 }
