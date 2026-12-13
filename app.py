@@ -35,10 +35,10 @@ def handle_too_large_number(_error):
 TAB_STRINGS = ("e", "B", "G", "D", "A", "E")
 TAB_MEASURE_LENGTH = 19
 TAB_MEASURES_PER_ROW = 4
-TAB_MAX_LENGTH = 1000
+TAB_MAX_LENGTH = 5000
 SONGS_PER_PAGE = 10
 SQLITE_INTEGER_MAX = (1 << 63) - 1
-TAB_TOO_LONG_ERROR = "Tabulatuuri voi olla enintään 1000 merkkiä"
+TAB_TOO_LONG_ERROR = "Tabulatuuri voi olla enintään 5000 merkkiä"
 
 
 def html_length(value):

@@ -16,7 +16,7 @@
       </div>
       <div class="song-create-field">
         <label for="tabulature">Tabulatuuri:</label>
-        <textarea id="tabulature" class="tabulature-editor" rows="12" name="tabulature" maxlength="1000" wrap="off" required>{{ tabulature }}</textarea>
+        <textarea id="tabulature" class="tabulature-editor" rows="12" name="tabulature" maxlength="5000" wrap="off" required>{{ tabulature }}</textarea>
         <button class="song-create-add-measure" type="submit" name="action" value="add_measure" formnovalidate>Lisää tahti</button>
       </div>
       {% for class in classes %}
