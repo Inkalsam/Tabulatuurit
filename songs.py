@@ -194,24 +194,34 @@ def get_classes(song_id):
 
 def update_song(song_id, user_id, title, artist, tabulature, classes):
     """Update a song and replace its selected classifications."""
-    sql = (
-        "UPDATE songs SET title = ?, artist = ?, tab = ? "
-        "WHERE id = ? AND user_id = ?"
-    )
-    db.execute(sql, [title, artist, tabulature, song_id, user_id])
-    db.execute("DELETE FROM song_classes WHERE song_id = ?", [song_id])
-    sql = (
+    statements = [
+        (
+            "UPDATE songs SET title = ?, artist = ?, tab = ? "
+            "WHERE id = ? AND user_id = ?",
+            [title, artist, tabulature, song_id, user_id],
+        ),
+        ("DELETE FROM song_classes WHERE song_id = ?", [song_id]),
+    ]
+    insert_sql = (
         "INSERT INTO song_classes (song_id, title, value) "
         "VALUES (?, ?, ?)"
     )
-    for class_title, value in classes:
-        db.execute(sql, [song_id, class_title, value])
+    statements.extend(
+        (insert_sql, [song_id, class_title, value])
+        for class_title, value in classes
+    )
+    db.execute_many(statements)
 
 def delete_song(song_id, user_id):
     """Delete a song and all related records owned by the user."""
-    db.execute("DELETE FROM comments WHERE song_id = ?", [song_id])
-    db.execute("DELETE FROM images WHERE song_id = ?", [song_id])
-    db.execute("DELETE FROM reviews WHERE song_id = ?", [song_id])
-    db.execute("DELETE FROM song_classes WHERE song_id = ?", [song_id])
-    sql = "DELETE FROM songs WHERE id = ? AND user_id = ?"
-    db.execute(sql, [song_id, user_id])
+    statements = [
+        ("DELETE FROM comments WHERE song_id = ?", [song_id]),
+        ("DELETE FROM images WHERE song_id = ?", [song_id]),
+        ("DELETE FROM reviews WHERE song_id = ?", [song_id]),
+        ("DELETE FROM song_classes WHERE song_id = ?", [song_id]),
+        (
+            "DELETE FROM songs WHERE id = ? AND user_id = ?",
+            [song_id, user_id],
+        ),
+    ]
+    db.execute_many(statements)
