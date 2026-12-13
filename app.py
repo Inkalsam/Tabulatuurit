@@ -515,13 +515,9 @@ def edit_song(song_id):
             return redirect(url_for("edit_song", song_id=song_id))
 
         classes = get_selected_classes(request.form.getlist("classes"))
-        result = song_service.update_song(
+        song_service.update_song(
             song_id, session["user_id"], title, artist, tabulature, classes
         )
-        if result is not None:
-            flash(result[0])
-            flash(form_data, f"edit_song_form_{song_id}")
-            return redirect(url_for("edit_song", song_id=song_id))
         return redirect(url_for("song", song_id=song_id))
 
     song_classes = song_service.get_classes(song_id)
@@ -573,10 +569,7 @@ def delete_song(song_id):
     if request.method == "GET":
         return render_template("remove_song.html", song=song_details)
 
-    result = song_service.delete_song(song_id, session["user_id"])
-    if result is not None:
-        flash(result[0])
-        return redirect(url_for("delete_song", song_id=song_id))
+    song_service.delete_song(song_id, session["user_id"])
     return redirect(url_for("index"))
 
 @app.route("/songs/create", methods=["POST"])
@@ -617,14 +610,9 @@ def create_item():
     user_id = session.get("user_id")
 
     classes = get_selected_classes(request.form.getlist("classes"))
-    result = song_service.add_song(
+    song_service.add_song(
         title, artist, tabulature, user_id, classes
     )
-    if result is not None:
-        flash(result[0])
-        flash(form_data, "song_form")
-        return redirect(url_for("songs"))
-
     return redirect(url_for("index"))
 
 @app.route("/register")

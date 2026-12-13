@@ -1,7 +1,5 @@
 """Database operations for songs, comments, reviews, and images."""
 
-import logging
-import sqlite3
 import db
 
 def get_all_classes():
@@ -20,26 +18,19 @@ def get_all_classes():
 
 def add_song(title, artist, tabulature, user_id, classes):
     """Insert a song and its selected classifications."""
-    if not title or not artist or not tabulature:
-        return "Kaikki kentät ovat pakollisia", 400
-    try:
-        sql = (
-            "INSERT INTO songs (title, artist, tab, user_id) "
-            "VALUES (?, ?, ?, ?)"
-        )
-        db.execute(sql, [title, artist, tabulature, user_id])
-        song_id = db.last_insert_id()
+    sql = (
+        "INSERT INTO songs (title, artist, tab, user_id) "
+        "VALUES (?, ?, ?, ?)"
+    )
+    db.execute(sql, [title, artist, tabulature, user_id])
+    song_id = db.last_insert_id()
 
-        sql = (
-            "INSERT INTO song_classes (song_id, title, value) "
-            "VALUES (?, ?, ?)"
-        )
-        for class_title, value in classes:
-            db.execute(sql, [song_id, class_title, value])
-    except sqlite3.Error:
-        logging.getLogger(__name__).exception("Creating song failed")
-        return "Kappaleen luominen epäonnistui", 500
-    return None
+    sql = (
+        "INSERT INTO song_classes (song_id, title, value) "
+        "VALUES (?, ?, ?)"
+    )
+    for class_title, value in classes:
+        db.execute(sql, [song_id, class_title, value])
 
 
 def add_comment(song_id, user_id, content):
@@ -203,64 +194,48 @@ def get_classes(song_id):
 
 def update_song(song_id, user_id, title, artist, tabulature, classes):
     """Update a song and replace its selected classifications."""
-    if not title or not artist or not tabulature:
-        return "Kaikki kentät ovat pakollisia", 400
-    try:
-        sql = (
-            "UPDATE songs SET title = ?, artist = ?, tab = ? "
-            "WHERE id = ? AND user_id = ?"
-        )
-        db.execute(sql, [title, artist, tabulature, song_id, user_id])
-        db.execute("DELETE FROM song_classes WHERE song_id = ?", [song_id])
-        sql = (
-            "INSERT INTO song_classes (song_id, title, value) "
-            "VALUES (?, ?, ?)"
-        )
-        for class_title, value in classes:
-            db.execute(sql, [song_id, class_title, value])
-    except sqlite3.Error:
-        logging.getLogger(__name__).exception(
-            "Updating song failed"
-        )
-        return "Kappaleen muokkaaminen epäonnistui", 500
-    return None
+    sql = (
+        "UPDATE songs SET title = ?, artist = ?, tab = ? "
+        "WHERE id = ? AND user_id = ?"
+    )
+    db.execute(sql, [title, artist, tabulature, song_id, user_id])
+    db.execute("DELETE FROM song_classes WHERE song_id = ?", [song_id])
+    sql = (
+        "INSERT INTO song_classes (song_id, title, value) "
+        "VALUES (?, ?, ?)"
+    )
+    for class_title, value in classes:
+        db.execute(sql, [song_id, class_title, value])
 
 def delete_song(song_id, user_id):
     """Delete a song and all related records owned by the user."""
-    try:
-        db.execute(
-            """DELETE FROM comments
-               WHERE song_id IN (
-                   SELECT id FROM songs WHERE id = ? AND user_id = ?
-               )""",
-            [song_id, user_id],
-        )
-        db.execute(
-            """DELETE FROM images
-               WHERE song_id IN (
-                   SELECT id FROM songs WHERE id = ? AND user_id = ?
-               )""",
-            [song_id, user_id],
-        )
-        db.execute(
-            """DELETE FROM reviews
-               WHERE song_id IN (
-                   SELECT id FROM songs WHERE id = ? AND user_id = ?
-               )""",
-            [song_id, user_id],
-        )
-        db.execute(
-            """DELETE FROM song_classes
-               WHERE song_id IN (
-                   SELECT id FROM songs WHERE id = ? AND user_id = ?
-               )""",
-            [song_id, user_id],
-        )
-        sql = "DELETE FROM songs WHERE id = ? AND user_id = ?"
-        db.execute(sql, [song_id, user_id])
-    except sqlite3.Error:
-        logging.getLogger(__name__).exception(
-            "Deleting song failed"
-        )
-        return "Kappaleen poistaminen epäonnistui", 500
-    return None
+    db.execute(
+        """DELETE FROM comments
+           WHERE song_id IN (
+               SELECT id FROM songs WHERE id = ? AND user_id = ?
+           )""",
+        [song_id, user_id],
+    )
+    db.execute(
+        """DELETE FROM images
+           WHERE song_id IN (
+               SELECT id FROM songs WHERE id = ? AND user_id = ?
+           )""",
+        [song_id, user_id],
+    )
+    db.execute(
+        """DELETE FROM reviews
+           WHERE song_id IN (
+               SELECT id FROM songs WHERE id = ? AND user_id = ?
+           )""",
+        [song_id, user_id],
+    )
+    db.execute(
+        """DELETE FROM song_classes
+           WHERE song_id IN (
+               SELECT id FROM songs WHERE id = ? AND user_id = ?
+           )""",
+        [song_id, user_id],
+    )
+    sql = "DELETE FROM songs WHERE id = ? AND user_id = ?"
+    db.execute(sql, [song_id, user_id])
