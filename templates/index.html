@@ -15,7 +15,9 @@
     Tekijä: <a href="{{ url_for('show_user', user_id=song.user_id) }}">{{ song.username }}</a><br>
     {% if song.review_count %}
       Arvostelujen keskiarvo:
-      {{ "%.1f"|format(song.review_average) }} / 5 ({{ song.review_count }} arviota)
+      {{ "%.1f"|format(song.review_average) }} / 5
+      ({{ song.review_count }}
+      {% if song.review_count == 1 %}arvio{% else %}arviota{% endif %})
     {% else %}
       Ei vielä arvioita
     {% endif %}
