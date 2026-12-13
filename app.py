@@ -7,7 +7,6 @@ import markupsafe
 from flask import Flask, abort
 from flask import (
     flash,
-    get_flashed_messages,
     make_response,
     redirect,
     render_template,
@@ -263,8 +262,7 @@ def new_song_form():
     login_redirect = require_user_logged_in()
     if login_redirect:
         return login_redirect
-    saved_form_data = get_flashed_messages(category_filter=["song_form"])
-    return render_songs_form(saved_form_data[-1] if saved_form_data else None)
+    return render_songs_form()
 
 @app.route("/create_comment", methods=["POST"])
 def create_comment():
@@ -533,8 +531,7 @@ def edit_song(song_id):
         error = validate_song_form(form_data)
         if error:
             flash(error)
-            flash(form_data, f"edit_song_form_{song_id}")
-            return redirect(url_for("edit_song", song_id=song_id))
+            return render_edit_song_form(song_details, form_data)
 
         classes = get_selected_classes(request.form.getlist("classes"))
         song_service.update_song(
@@ -543,22 +540,15 @@ def edit_song(song_id):
         return redirect(url_for("song", song_id=song_id))
 
     song_classes = song_service.get_classes(song_id)
-    saved_form_data = get_flashed_messages(
-        category_filter=[f"edit_song_form_{song_id}"]
-    )
-    form_data = (
-        saved_form_data[-1]
-        if saved_form_data
-        else {
-            "title": song_details["title"],
-            "artist": song_details["artist"],
-            "tabulature": song_details["tab"],
-            "selected_classes": [
-                f"{class_name}:{value}"
-                for class_name, value in song_classes.items()
-            ],
-        }
-    )
+    form_data = {
+        "title": song_details["title"],
+        "artist": song_details["artist"],
+        "tabulature": song_details["tab"],
+        "selected_classes": [
+            f"{class_name}:{value}"
+            for class_name, value in song_classes.items()
+        ],
+    }
     return render_edit_song_form(song_details, form_data)
 
 def render_edit_song_form(song_details, form_data):
@@ -630,8 +620,7 @@ def create_song():
     error = validate_song_form(form_data)
     if error:
         flash(error)
-        flash(form_data, "song_form")
-        return redirect(url_for("new_song_form"))
+        return render_songs_form(form_data)
     user_id = session.get("user_id")
 
     classes = get_selected_classes(request.form.getlist("classes"))
