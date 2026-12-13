@@ -104,6 +104,7 @@ def get_songs(limit=10, offset=0):
     """Return one page of songs with their review statistics."""
     sql = """SELECT songs.id,
                     songs.title,
+                    songs.artist,
                     users.id AS user_id,
                     users.username,
                     (SELECT COUNT(*) FROM comments

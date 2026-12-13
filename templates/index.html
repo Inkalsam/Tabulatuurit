@@ -11,6 +11,7 @@
   {% for song in songs %}
   <li class="song">
     <a href="{{ url_for('song', song_id=song.id) }}">{{ song.title }}</a><br>
+    Artisti: {{ song.artist }}<br>
     Tekijä: <a href="{{ url_for('show_user', user_id=song.user_id) }}">{{ song.username }}</a><br>
     {% if song.review_count %}
       Arvostelujen keskiarvo:

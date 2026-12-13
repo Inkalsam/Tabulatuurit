@@ -69,13 +69,17 @@
     {% endfor %}
   </ul>
 
-  <p>Lisää kommentti:</p>
-  <form action="{{ url_for('create_comment') }}" method="post">
-    <input type="hidden" name="song_id" value="{{ song.id }}">
-    <label for="content">Kommentti:</label>
-    {% set comment_content = get_flashed_messages(category_filter=["comment_content"]) %}
-    <textarea name="content" id="content" maxlength="500" required>{{ comment_content[0] if comment_content else "" }}</textarea>
-    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-    <button type="submit">Lähetä</button>
-  </form>
+  {% if session.get('user_id') %}
+    <p>Lisää kommentti:</p>
+    <form action="{{ url_for('create_comment') }}" method="post">
+      <input type="hidden" name="song_id" value="{{ song.id }}">
+      <label for="content">Kommentti:</label>
+      {% set comment_content = get_flashed_messages(category_filter=["comment_content"]) %}
+      <textarea name="content" id="content" maxlength="500" required>{{ comment_content[0] if comment_content else "" }}</textarea>
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+      <button type="submit">Lähetä</button>
+    </form>
+  {% else %}
+    <p><a href="{{ url_for('login') }}">Kirjaudu sisään lisätäksesi kommentin.</a></p>
+  {% endif %}
 {% endblock %}
