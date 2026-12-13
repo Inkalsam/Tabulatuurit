@@ -13,14 +13,22 @@
       <div class="search-fields">
         <div class="search-field">
           <label for="query">Hakusana</label>
-          <input id="query" type="search" name="query" value="{{ query }}" placeholder="Kappale tai artisti" maxlength="50" />
+          <input
+            id="query"
+            type="search"
+            name="query"
+            value="{{ query }}"
+            placeholder="Kappale tai artisti"
+            maxlength="50" />
         </div>
         <div class="search-field">
           <label for="genre">Genre</label>
           <select id="genre" name="genre">
             <option value="">Kaikki genret</option>
             {% for option in genres %}
-            <option value="{{ option }}" {% if genre == option %}selected{% endif %}>{{ option }}</option>
+            <option value="{{ option }}"
+              {% if genre == option %}selected{% endif %}
+            >{{ option }}</option>
             {% endfor %}
           </select>
         </div>
@@ -35,9 +43,13 @@
       <ul class="songs-list">
         {% for song in results %}
         <li class="song">
-          <a href="{{ url_for('song', song_id=song.id) }}">{{ song.title }}</a><br>
+          <a
+            href="{{ url_for('song', song_id=song.id) }}"
+          >{{ song.title }}</a><br>
           Artisti: {{ song.artist }}<br>
-          Tekijä: <a href="{{ url_for('show_user', user_id=song.user_id) }}">{{ song.username }}</a><br>
+          Tekijä: <a
+            href="{{ url_for('show_user', user_id=song.user_id) }}"
+          >{{ song.username }}</a><br>
           {% if song.review_count %}
             Arvostelujen keskiarvo:
             {{ "%.1f"|format(song.review_average) }} / 5
@@ -50,16 +62,22 @@
         {% endfor %}
       </ul>
       {% else %}
-      <p class="search-empty">Ei tuloksia. Kokeile toista hakusanaa tai genreä.</p>
+      <p class="search-empty">
+        Ei tuloksia. Kokeile toista hakusanaa tai genreä.
+      </p>
       {% endif %}
       {% if page_count > 1 %}
       <nav aria-label="Hakutulosten sivunumerot">
         Sivu {{ page }} / {{ page_count }} &nbsp;
         {% if page > 1 %}
-        <a href="{{ url_for('find_song', query=query, genre=genre, page=page - 1) }}" rel="prev">Edellinen sivu</a>
+        <a href="{{ url_for(
+          'find_song', query=query, genre=genre, page=page - 1
+        ) }}" rel="prev">Edellinen sivu</a>
         {% endif %}
         {% if page < page_count %}
-        <a href="{{ url_for('find_song', query=query, genre=genre, page=page + 1) }}" rel="next">Seuraava sivu</a>
+        <a href="{{ url_for(
+          'find_song', query=query, genre=genre, page=page + 1
+        ) }}" rel="next">Seuraava sivu</a>
         {% endif %}
       </nav>
       {% endif %}

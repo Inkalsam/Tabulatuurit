@@ -5,36 +5,74 @@
 {% block content %}
   <section class="song-create-page">
     <h2>Muokkaa kappaletta</h2>
-    <form class="song-create-form" action="{{ url_for('edit_song', song_id=song.id) }}" method="post">
+    <form
+      class="song-create-form"
+      action="{{ url_for('edit_song', song_id=song.id) }}"
+      method="post">
       <div class="song-create-field">
         <label for="title">Kappale:</label>
-        <input id="title" type="text" name="title" maxlength="50" value="{{ form_title }}" required />
+        <input
+          id="title"
+          type="text"
+          name="title"
+          maxlength="50"
+          value="{{ form_title }}"
+          required />
       </div>
       <div class="song-create-field">
         <label for="artist">Artisti:</label>
-        <input id="artist" type="text" name="artist" maxlength="50" value="{{ form_artist }}" required />
+        <input
+          id="artist"
+          type="text"
+          name="artist"
+          maxlength="50"
+          value="{{ form_artist }}"
+          required />
       </div>
       <div class="song-create-field">
         <label for="tabulature">Tabulatuuri:</label>
-        <textarea id="tabulature" class="tabulature-editor" rows="12" name="tabulature" maxlength="5000" required>{{ form_tabulature }}</textarea>
-        <button class="song-create-add-measure" type="submit" name="action" value="add_measure" formnovalidate>Lisää tahti</button>
+        <textarea
+          id="tabulature"
+          class="tabulature-editor"
+          rows="12"
+          name="tabulature"
+          maxlength="5000"
+          required>{{ form_tabulature }}</textarea>
+        <button
+          class="song-create-add-measure"
+          type="submit"
+          name="action"
+          value="add_measure"
+          formnovalidate>Lisää tahti</button>
       </div>
       {% for class in classes %}
       <div class="song-create-field">
         <label for="class-{{ loop.index }}">{{ class }}:</label>
         <select id="class-{{ loop.index }}" name="classes">
-          <option value="" {% if not selected_classes %}selected{% endif %}>Valitse</option>
+          <option value=""
+            {% if not selected_classes %}selected{% endif %}>Valitse</option>
           {% for option in classes[class] %}
-          <option value="{{ class }}:{{ option }}" {% if (class ~ ':' ~ option) in selected_classes %}selected{% endif %}>{{ option }}</option>
+          <option value="{{ class }}:{{ option }}"
+            {% if (class ~ ':' ~ option) in selected_classes %}
+              selected
+            {% endif %}
+          >{{ option }}</option>
           {% endfor %}
         </select>
       </div>
       {% endfor %}
-      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+      <input
+        type="hidden"
+        name="csrf_token"
+        value="{{ session.csrf_token }}" />
       <div class="song-create-actions">
-        <button class="song-create-submit" type="submit">Tallenna muutokset</button>
+        <button class="song-create-submit" type="submit">
+          Tallenna muutokset
+        </button>
         <a href="{{ url_for('song', song_id=song.id) }}">Peruuta</a>
-        <a href="{{ url_for('delete_song', song_id=song.id) }}">Poista kappale</a>
+        <a
+          href="{{ url_for('delete_song', song_id=song.id) }}"
+        >Poista kappale</a>
       </div>
     </form>
   </section>

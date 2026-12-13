@@ -52,7 +52,7 @@ def is_valid_number(value):
 
 
 def normalize_newlines(value):
-    """Normalize textarea line endings to the single newline counted by HTML."""
+    """Normalize textarea line endings for HTML's character count."""
     return value.replace("\r\n", "\n").replace("\r", "\n")
 
 

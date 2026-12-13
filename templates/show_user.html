@@ -1,15 +1,29 @@
 {% extends "layout.html" %}
 
-{% block title %}{% if is_own_profile %}Omat sivut{% else %}Käyttäjän {{ user.username }} sivu{% endif %}{% endblock %}
+{% block title -%}
+{%- if is_own_profile -%}
+Omat sivut
+{%- else -%}
+Käyttäjän {{ user.username }} sivu
+{%- endif -%}
+{%- endblock %}
 
 {% block content %}
   <article>
     <header>
-      <h2>{% if is_own_profile %}Omat sivut{% else %}Käyttäjän {{ user.username }} sivu{% endif %}</h2>
+      <h2>{% if is_own_profile -%}
+        Omat sivut
+      {%- else -%}
+        Käyttäjän {{ user.username }} sivu
+      {%- endif %}</h2>
     </header>
 
     <p>
-      {% if is_own_profile %}Lisättyjä kappaleita:{% else %}Käyttäjän lisäämiä kappaleita:{% endif %}
+      {% if is_own_profile -%}
+        Lisättyjä kappaleita:
+      {%- else -%}
+        Käyttäjän lisäämiä kappaleita:
+      {%- endif %}
       {{ song_count }}
     </p>
     <p>
@@ -26,26 +40,42 @@
     <hr />
 
     <section aria-labelledby="uploaded-songs-heading">
-      <h3 id="uploaded-songs-heading">{% if is_own_profile %}Omat kappaleet:{% else %}Käyttäjän kappaleet:{% endif %}</h3>
+      <h3 id="uploaded-songs-heading">{% if is_own_profile -%}
+        Omat kappaleet:
+      {%- else -%}
+        Käyttäjän kappaleet:
+      {%- endif %}</h3>
     {% if songs %}
       <ul>
       {% for song in songs %}
-        <li><a href="{{ url_for('song', song_id=song.id) }}">{{ song.title }}</a></li>
+        <li><a
+          href="{{ url_for('song', song_id=song.id) }}"
+        >{{ song.title }}</a></li>
       {% endfor %}
       </ul>
       {% if page_count > 1 %}
       <nav aria-label="Lisättyjen kappaleiden sivutus">
         <p>Sivu {{ page }} / {{ page_count }}</p>
         {% if page > 1 %}
-        <a href="{{ url_for('show_user', user_id=user.id, page=page - 1, review_page=review_page) }}" rel="prev">Edellinen sivu</a>
+        <a href="{{ url_for(
+          'show_user', user_id=user.id, page=page - 1,
+          review_page=review_page
+        ) }}" rel="prev">Edellinen sivu</a>
         {% endif %}
         {% if page < page_count %}
-        <a href="{{ url_for('show_user', user_id=user.id, page=page + 1, review_page=review_page) }}" rel="next">Seuraava sivu</a>
+        <a href="{{ url_for(
+          'show_user', user_id=user.id, page=page + 1,
+          review_page=review_page
+        ) }}" rel="next">Seuraava sivu</a>
         {% endif %}
       </nav>
       {% endif %}
     {% else %}
-      <p>{% if is_own_profile %}Et ole vielä lisännyt kappaleita.{% else %}Käyttäjä ei ole vielä lisännyt kappaleita.{% endif %}</p>
+      <p>{% if is_own_profile -%}
+        Et ole vielä lisännyt kappaleita.
+      {%- else -%}
+        Käyttäjä ei ole vielä lisännyt kappaleita.
+      {%- endif %}</p>
     {% endif %}
     </section>
 
@@ -57,8 +87,14 @@
       <ul>
       {% for reviewed_song in reviewed_songs %}
         <li>
-          <a href="{{ url_for('song', song_id=reviewed_song.id) }}">{{ reviewed_song.title }}</a>
-          – {% if is_own_profile %}oma arvosana{% else %}arvosana{% endif %} {{ reviewed_song.rating }}/5
+          <a
+            href="{{ url_for('song', song_id=reviewed_song.id) }}"
+          >{{ reviewed_song.title }}</a>
+          – {% if is_own_profile -%}
+          oma arvosana
+          {%- else -%}
+          arvosana
+          {%- endif %} {{ reviewed_song.rating }}/5
         </li>
       {% endfor %}
       </ul>
@@ -66,15 +102,25 @@
       <nav aria-label="Arvosteltujen kappaleiden sivutus">
         <p>Sivu {{ review_page }} / {{ review_page_count }}</p>
         {% if review_page > 1 %}
-        <a href="{{ url_for('show_user', user_id=user.id, page=page, review_page=review_page - 1) }}" rel="prev">Edellinen sivu</a>
+        <a href="{{ url_for(
+          'show_user', user_id=user.id, page=page,
+          review_page=review_page - 1
+        ) }}" rel="prev">Edellinen sivu</a>
         {% endif %}
         {% if review_page < review_page_count %}
-        <a href="{{ url_for('show_user', user_id=user.id, page=page, review_page=review_page + 1) }}" rel="next">Seuraava sivu</a>
+        <a href="{{ url_for(
+          'show_user', user_id=user.id, page=page,
+          review_page=review_page + 1
+        ) }}" rel="next">Seuraava sivu</a>
         {% endif %}
       </nav>
       {% endif %}
     {% else %}
-      <p>{% if is_own_profile %}Et ole vielä arvostellut kappaleita.{% else %}Käyttäjä ei ole vielä arvostellut kappaleita.{% endif %}</p>
+      <p>{% if is_own_profile -%}
+        Et ole vielä arvostellut kappaleita.
+      {%- else -%}
+        Käyttäjä ei ole vielä arvostellut kappaleita.
+      {%- endif %}</p>
     {% endif %}
     </section>
   </article>
