@@ -52,7 +52,10 @@
       Valitse PNG-kuva, jonka koko on enintään 100 KiB.
     </p>
      <input type="hidden" name="song_id" value="{{ song.id }}" />
-     <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+     <input
+       type="hidden"
+       name="csrf_token"
+       value="{{ session.csrf_token }}" />
     <input type="submit" value="Lähetä" />
   </form>
 

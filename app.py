@@ -137,10 +137,13 @@ def add_tab_measure(tabulature):
             block_labels.append(label)
 
         measure_count = len(rows[0])
-        if not measure_count or any(len(row) != measure_count for row in rows):
+        if not measure_count or any(
+            len(row) != measure_count for row in rows
+        ):
             return (
                 tabulature,
-                "Kaikilla tabulatuuririveillä tulee olla sama määrä tahteja.",
+                "Kaikilla tabulatuuririveillä tulee olla "
+                "sama määrä tahteja.",
             )
         if block_start == 0:
             string_labels = block_labels

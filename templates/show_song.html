@@ -54,7 +54,9 @@
     <form
       action="{{ url_for('create_review', song_id=song.id) }}"
       method="post">
-      <label for="rating">Arvioi tarkkuus (1 = epätarkka, 5 = tarkka):</label>
+      <label for="rating">
+        Arvioi tarkkuus (1 = epätarkka, 5 = tarkka):
+      </label>
       <select name="rating" id="rating" required>
         {% if not user_rating %}
           <option value="" selected disabled>Valitse</option>
@@ -108,7 +110,8 @@
         name="content"
         id="content"
         maxlength="500"
-        required>{{ comment_content[0] if comment_content else "" }}</textarea>
+        required>{{ comment_content[0] if comment_content else
+          "" }}</textarea>
       <input
         type="hidden"
         name="csrf_token"

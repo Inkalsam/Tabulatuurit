@@ -9,7 +9,10 @@
       <p>Etsi kappaleen nimellä, artistilla tai valitse genre.</p>
     </header>
 
-    <form class="search-form" action="{{ url_for('find_song') }}" method="get">
+    <form
+      class="search-form"
+      action="{{ url_for('find_song') }}"
+      method="get">
       <div class="search-fields">
         <div class="search-field">
           <label for="query">Hakusana</label>
