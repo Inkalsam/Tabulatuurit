@@ -87,6 +87,13 @@ body {
   font-family: monospace;
 }
 
+.tabulature-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.5rem 0;
+}
+
 .song-create-page {
   max-width: 52rem;
   margin: 1.5rem auto;
