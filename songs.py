@@ -161,7 +161,7 @@ def search_songs(query, genre, page, page_size):
     return db.query(sql, params)
 
 
-def count_search_songs(query, genre=""):
+def count_search_songs(query, genre):
     """Return the number of songs matching the search criteria."""
     conditions, params = search_conditions(query, genre)
     sql = "SELECT COUNT(*) AS count FROM songs"
@@ -209,33 +209,9 @@ def update_song(song_id, user_id, title, artist, tabulature, classes):
 
 def delete_song(song_id, user_id):
     """Delete a song and all related records owned by the user."""
-    db.execute(
-        """DELETE FROM comments
-           WHERE song_id IN (
-               SELECT id FROM songs WHERE id = ? AND user_id = ?
-           )""",
-        [song_id, user_id],
-    )
-    db.execute(
-        """DELETE FROM images
-           WHERE song_id IN (
-               SELECT id FROM songs WHERE id = ? AND user_id = ?
-           )""",
-        [song_id, user_id],
-    )
-    db.execute(
-        """DELETE FROM reviews
-           WHERE song_id IN (
-               SELECT id FROM songs WHERE id = ? AND user_id = ?
-           )""",
-        [song_id, user_id],
-    )
-    db.execute(
-        """DELETE FROM song_classes
-           WHERE song_id IN (
-               SELECT id FROM songs WHERE id = ? AND user_id = ?
-           )""",
-        [song_id, user_id],
-    )
+    db.execute("DELETE FROM comments WHERE song_id = ?", [song_id])
+    db.execute("DELETE FROM images WHERE song_id = ?", [song_id])
+    db.execute("DELETE FROM reviews WHERE song_id = ?", [song_id])
+    db.execute("DELETE FROM song_classes WHERE song_id = ?", [song_id])
     sql = "DELETE FROM songs WHERE id = ? AND user_id = ?"
     db.execute(sql, [song_id, user_id])

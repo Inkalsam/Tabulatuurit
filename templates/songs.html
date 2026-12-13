@@ -5,7 +5,7 @@
 {% block content %}
   <section class="song-create-page">
     <h2>Uusi kappale</h2>
-    <form class="song-create-form" action="{{ url_for('create_item') }}" method="post">
+    <form class="song-create-form" action="{{ url_for('create_song') }}" method="post">
       <div class="song-create-field">
         <label for="title">Kappale:</label>
         <input type="text" name="title" id="title" maxlength="50" value="{{ title }}" required />

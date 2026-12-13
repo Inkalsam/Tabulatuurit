@@ -12,7 +12,7 @@
     </p>
 
     {% if images %}
-    <form action="{{ url_for('remove_images') }}" method="post">
+    <form action="{{ url_for('remove_image') }}" method="post">
     {% for image in images %}
     <p>
         <input id="image-{{ image.id }}" type="checkbox" name="image_id" value="{{ image.id }}">

@@ -241,7 +241,7 @@ def get_selected_classes(entries):
     return selected
 
 @app.route("/songs", strict_slashes=False)
-def songs():
+def new_song_form():
     """Display the song creation form to a logged-in user."""
     login_redirect = require_user_logged_in()
     if login_redirect:
@@ -418,7 +418,7 @@ def add_image():
     return redirect(url_for("edit_images", song_id=song_id))
 
 @app.route("/remove_image", methods=["POST"])
-def remove_images():
+def remove_image():
     """Remove selected images from a song owned by the user."""
     check_csrf()
     login_redirect = require_user_logged_in()
@@ -485,8 +485,7 @@ def edit_song(song_id):
     song_details = song_service.get_song(song_id)
     if not song_details:
         return "Kappaletta ei löytynyt", 404
-    song_to_edit = song_details
-    if session["user_id"] != song_to_edit["user_id"]:
+    if session["user_id"] != song_details["user_id"]:
         abort(403)
 
     if request.method == "POST":
@@ -501,7 +500,7 @@ def edit_song(song_id):
             if error:
                 flash(error)
             form_data["tabulature"] = tabulature
-            return render_edit_song_form(song_to_edit, form_data)
+            return render_edit_song_form(song_details, form_data)
 
         title = form_data["title"].strip()
         artist = form_data["artist"].strip()
@@ -528,16 +527,16 @@ def edit_song(song_id):
         saved_form_data[-1]
         if saved_form_data
         else {
-            "title": song_to_edit["title"],
-            "artist": song_to_edit["artist"],
-            "tabulature": song_to_edit["tab"],
+            "title": song_details["title"],
+            "artist": song_details["artist"],
+            "tabulature": song_details["tab"],
             "selected_classes": [
                 f"{class_name}:{value}"
                 for class_name, value in song_classes.items()
             ],
         }
     )
-    return render_edit_song_form(song_to_edit, form_data)
+    return render_edit_song_form(song_details, form_data)
 
 def render_edit_song_form(song_details, form_data):
     """Render the song editing form with its current values."""
@@ -573,7 +572,7 @@ def delete_song(song_id):
     return redirect(url_for("index"))
 
 @app.route("/songs/create", methods=["POST"])
-def create_item():
+def create_song():
     """Create a song or add a measure to the submitted tabulature."""
     check_csrf()
     login_redirect = require_user_logged_in()
@@ -606,13 +605,11 @@ def create_item():
     if error:
         flash(error)
         flash(form_data, "song_form")
-        return redirect(url_for("songs"))
+        return redirect(url_for("new_song_form"))
     user_id = session.get("user_id")
 
     classes = get_selected_classes(request.form.getlist("classes"))
-    song_service.add_song(
-        title, artist, tabulature, user_id, classes
-    )
+    song_service.add_song(title, artist, tabulature, user_id, classes)
     return redirect(url_for("index"))
 
 @app.route("/register")
