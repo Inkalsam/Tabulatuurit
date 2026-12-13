@@ -1,11 +1,11 @@
 {% extends "layout.html" %}
 
-{% block title %}Tuotoksen poisto{% endblock %}
+{% block title %}Kappaleen poisto{% endblock %}
 
 {% block content %}
   <h2>{{ song.title }}</h2>
-  <h3>Tuotoksen poisto</h3>
-  <p>Haluatko varmasti poistaa tuotoksen "{{ song.title }}"?</p>
+  <h3>Kappaleen poisto</h3>
+  <p>Haluatko varmasti poistaa kappaleen "{{ song.title }}"?</p>
   <form action="{{ url_for('delete_song', song_id=song.id) }}" method="post">
   <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
     <button type="submit">Poista</button>
